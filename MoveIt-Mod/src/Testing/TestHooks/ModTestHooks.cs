@@ -92,7 +92,8 @@ namespace MoveIt.Testing.TestHooks
         [TestHook("MoveIt.offset")]
         static string Offset(GameObject target)
         {
-            if (target == null || !Marks.TryGetValue(IdOf(target), out Vector3 start)) return "no mark";
+            if (target == null) return "no target (the tag points at nothing)";
+            if (!Marks.TryGetValue(IdOf(target), out Vector3 start)) return "no mark for " + IdOf(target);
             Vector3 d = target.transform.position - start;
             System.Globalization.CultureInfo c = System.Globalization.CultureInfo.InvariantCulture;
             return (d.x + 0f).ToString("0.0", c) + "," + (d.y + 0f).ToString("0.0", c) + "," + (d.z + 0f).ToString("0.0", c);
@@ -102,12 +103,10 @@ namespace MoveIt.Testing.TestHooks
         [TestHook("MoveIt.toolExists")]
         static bool ToolExists() { return MoveToolItem.Exists(); }
 
-        /// The network id of the object as text: it stays the same after a relog (the instance id does not).
+        /// The key of a mark: the prefab name (a test uses one piece of a kind; neither the instance id nor the network id is the same after a relog).
         static string IdOf(GameObject target)
         {
-            ZNetView view = target.GetComponent<ZNetView>();
-            ZDO zdo = view != null ? view.GetZDO() : null;
-            return zdo != null ? zdo.m_uid.ToString() : target.GetInstanceID().ToString();
+            return target.name.Replace("(Clone)", "").Trim();
         }
 
         static string SendOp(MoveOp op, GameObject target, int level, Vector3 offset)
