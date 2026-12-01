@@ -234,6 +234,9 @@ namespace MoveIt.Testing.TestHooks
                 if (z == null) continue;
                 bool match = false;
                 if (what == "tree") match = v.GetComponent<TreeBase>() != null && v.GetComponent<Piece>() == null;
+                else if (what.StartsWith("tree:")) match = v.GetComponent<TreeBase>() != null && v.GetComponent<Piece>() == null && v.name.StartsWith(what.Substring(5), System.StringComparison.OrdinalIgnoreCase);
+                else if (what == "minerock5") match = v.GetComponent<MineRock5>() != null;
+                else if (what == "minerock") match = v.GetComponent<MineRock>() != null;
                 else if (what == "rock") match = v.GetComponent<MineRock5>() != null || v.GetComponent<MineRock>() != null || (v.GetComponent<Destructible>() != null && v.GetComponent<Piece>() == null && v.name.IndexOf("rock", System.StringComparison.OrdinalIgnoreCase) >= 0);
                 else if (v.GetComponent<LocationProxy>() != null)
                 {
@@ -408,14 +411,60 @@ namespace MoveIt.Testing.TestHooks
                 Vector3 d = v.transform.position - c;
                 if (new Vector2(d.x, d.z).magnitude <= radius) plants++;
             }
-            return "natural=" + (System.Math.Round(natural, 1) + 0d).ToString("0.0", C) + " plants=" + plants + (System.Math.Abs(natural) <= 0.5f ? " within=yes" : " within=no");
+            // the world generator's height is not the heightmap's in every biome (swamp ground lies a constant 10-16 m lower): judge against the offset 60 m around the spot
+            var ring = new System.Collections.Generic.List<float>();
+            foreach (Vector2 o in new[] { new Vector2(60f, 0f), new Vector2(-60f, 0f), new Vector2(0f, 60f), new Vector2(0f, -60f) })
+            {
+                Vector3 q = c + new Vector3(o.x, 0f, o.y);
+                ring.Add(ZoneSystem.instance.GetGroundHeight(q) - WorldGenerator.instance.GetHeight(q.x, q.z));
+            }
+            ring.Sort();
+            float offset = (ring[1] + ring[2]) * 0.5f;
+            float rel = natural - offset;
+            return "natural=" + (System.Math.Round(natural, 1) + 0d).ToString("0.0", C) + " ring=" + (System.Math.Round(offset, 1) + 0d).ToString("0.0", C) + " plants=" + plants
+                   + (System.Math.Abs(rel) <= 0.7f ? " within=yes" : " within=no");
         }
+        /// Height of the ground against the world generator at 0, 4, 8, 12, 20, 30 m east of the picked object (or of its old spot): "r0=-12.2 r4=..." - shows how far a carved pit reaches.
+        [TestHook("MoveIt.pickedScan")]
+        static string PickedScan(bool atOld = false)
+        {
+            GameObject go = PickedObject();
+            if (go == null || ZoneSystem.instance == null || WorldGenerator.instance == null) return "nothing picked, or no world";
+            Vector3 c = atOld ? _pickedStart : go.transform.position;
+            string s = "";
+            foreach (float d in new[] { 0f, 4f, 8f, 12f, 20f, 30f })
+            {
+                Vector3 p = c + new Vector3(d, 0f, 0f);
+                float dh = ZoneSystem.instance.GetGroundHeight(p) - WorldGenerator.instance.GetHeight(p.x, p.z);
+                s += "r" + d.ToString("0", C) + "=" + (System.Math.Round(dh, 1) + 0d).ToString("0.0", C) + " ";
+            }
+            return s.Trim();
+        }
+
         /// The ground ops of the mod are made and registered (ObjectDB knows the level / paint ops by name).
         [TestHook("MoveIt.groundOps")]
         static string GroundOpsReady()
         {
             bool known = ObjectDB.instance != null && ObjectDB.instance.TryGetTerrainOp("MoveIt_Level_9", out TerrainOp op) && op != null;
             return GroundOps.OpCount + " made, level 9 registered=" + known;
+        }
+
+        /// Puts a Move Tool of `level` (1-3) into the player's inventory and holds it, so the real mouse / key path can be tried (a test or Claude drives the game window).
+        [TestHook("MoveIt.holdTool")]
+        static string HoldTool(int level = 3)
+        {
+            Player p = Player.m_localPlayer;
+            if (p == null) return "no player";
+            if (!MoveToolItem.Exists()) return "the Move Tool prefab does not exist";
+            GameObject prefab = ObjectDB.instance != null ? ObjectDB.instance.GetItemPrefab(MoveToolItem.PrefabName) : null;
+            ItemDrop drop = prefab != null ? prefab.GetComponent<ItemDrop>() : null;
+            if (drop == null) return "the Move Tool is not in the ObjectDB";
+            ItemDrop.ItemData item = drop.m_itemData.Clone();
+            item.m_quality = level;
+            item.m_dropPrefab = prefab;
+            if (!p.GetInventory().AddItem(item)) return "inventory full";
+            p.EquipItem(item, true);
+            return "holding the Move Tool, level " + level;
         }
 
         /// The Move Tool item exists in the game (clone made, recipe registered).

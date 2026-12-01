@@ -1,6 +1,6 @@
 {
-  "name": "move-spot-meadows-hildir_camp-2",
-  "description": "Move Hildir_camp at -4026,-2114 (meadows, seed TestWorld) with Level Ground on: new spot has no void, old spot is natural ground again; screenshots.",
+  "name": "move-spot-diag-stonetowerruins",
+  "description": "Diagnosis: ground profile (height against the world generator, 0..30 m east) before / after the move of StoneTowerRuins at 144,-766; never fails on the numbers.",
   "timeout": 130,
   "steps": [
     {
@@ -13,11 +13,11 @@
       "do": "hook",
       "name": "MoveIt.teleport",
       "args": {
-        "x": -4026,
-        "z": -2114
+        "x": 144,
+        "z": -766
       },
       "contains": "teleporting",
-      "label": "go to Hildir_camp @ -4026,-2114"
+      "label": "go to StoneTowerRuins @ 144,-766"
     },
     {
       "do": "wait",
@@ -26,7 +26,7 @@
         "name": "MoveIt.worldReady",
         "expect": "true"
       },
-      "timeout": 60
+      "timeout": 90
     },
     {
       "do": "wait",
@@ -45,37 +45,26 @@
       "do": "hook",
       "name": "MoveIt.pickLocation",
       "args": {
-        "name": "Hildir_camp",
+        "name": "StoneTowerRuins",
         "radius": 200
       },
       "contains": "picked",
-      "label": "find Hildir_camp @ -4026,-2114"
+      "label": "find StoneTowerRuins @ 144,-766"
     },
     {
       "do": "hook",
-      "name": "MoveIt.pickedLook",
+      "name": "MoveIt.pickedScan",
       "args": {
-        "atOld": true,
-        "back": 40,
-        "height": 25
+        "atOld": true
       },
-      "contains": "looking",
-      "label": "view the old spot"
-    },
-    {
-      "do": "wait",
-      "seconds": 2
-    },
-    {
-      "do": "invoke",
-      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
-      "label": "BEFORE Hildir_camp @ -4026,-2114"
+      "contains": "r0=",
+      "label": "BEFORE profile of StoneTowerRuins @ 144,-766"
     },
     {
       "do": "hook",
       "name": "MoveIt.pickedMoveAway",
       "contains": "sent",
-      "label": "move Hildir_camp @ -4026,-2114 away with Level Ground on (tool level by tier)"
+      "label": "move StoneTowerRuins @ 144,-766"
     },
     {
       "do": "wait",
@@ -87,6 +76,19 @@
       "timeout": 30
     },
     {
+      "do": "wait",
+      "seconds": 8
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedScan",
+      "args": {
+        "atOld": true
+      },
+      "contains": "r0=",
+      "label": "AFTER 8 s profile of the old spot of StoneTowerRuins @ 144,-766"
+    },
+    {
       "do": "hook",
       "name": "MoveIt.pickedLook",
       "args": {
@@ -95,7 +97,7 @@
         "height": 25
       },
       "contains": "looking",
-      "label": "go to the new spot (so its zone is loaded)"
+      "label": "go to the new spot"
     },
     {
       "do": "wait",
@@ -103,18 +105,12 @@
     },
     {
       "do": "hook",
-      "name": "MoveIt.pickedHoles",
+      "name": "MoveIt.pickedScan",
       "args": {
-        "atOld": false,
-        "half": 0
+        "atOld": false
       },
-      "contains": "0 holes",
-      "label": "new spot of Hildir_camp @ -4026,-2114: no void"
-    },
-    {
-      "do": "invoke",
-      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
-      "label": "AFTER new spot Hildir_camp @ -4026,-2114"
+      "contains": "r0=",
+      "label": "profile of the new spot of StoneTowerRuins @ 144,-766"
     },
     {
       "do": "hook",
@@ -125,28 +121,25 @@
         "height": 25
       },
       "contains": "looking",
-      "label": "go to the old spot"
+      "label": "go back to the old spot"
     },
     {
       "do": "wait",
-      "seconds": 8
+      "seconds": 10
     },
     {
       "do": "hook",
-      "name": "MoveIt.pickedGround",
+      "name": "MoveIt.pickedScan",
       "args": {
-        "atOld": true,
-        "dx": 0,
-        "dz": 0,
-        "radius": 10
+        "atOld": true
       },
-      "contains": "within=yes",
-      "label": "old spot of Hildir_camp @ -4026,-2114: natural height back"
+      "contains": "r0=",
+      "label": "AFTER return profile of the old spot of StoneTowerRuins @ 144,-766"
     },
     {
       "do": "invoke",
       "method": "Kydl.GameProbe.ProbeApi.Screenshot",
-      "label": "AFTER old spot Hildir_camp @ -4026,-2114"
+      "label": "old spot of StoneTowerRuins @ 144,-766"
     },
     {
       "do": "cleanArena"

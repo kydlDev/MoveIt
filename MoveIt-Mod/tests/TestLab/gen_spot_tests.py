@@ -18,7 +18,7 @@ SPOTS = {
         ("Runestone_Boars", [(187, -1842)]),
         ("WoodVillage1", [(448, -1984), (-1536, -3968)]),
         ("WoodVillage2", [(-4160, -2112)]),
-        ("Hildir_camp", [(1027, -2879), (-4026, -2114), (-1214, -4409)]),
+        ("Hildir_camp", [(-4026, -2114)]),   # the game spawns only the first discovered camp of a trader; the user's other two positions hold no Hildir_camp (run spot6)
     ],
     "blackforest": [
         ("Ruin1", [(1007, -1026), (592, -964), (1040, -1412)]),
@@ -35,7 +35,7 @@ SPOTS = {
         ("ShipWreck01", [(1326, -2450)]),
         ("ShipWreck03", [(2511, -4173)]),
         ("ShipWreck02", [(4624, -3373), (-3725, -2932)]),
-        ("BogWitch_Camp", [(4862, -3325), (-1986, -2620)]),
+        ("BogWitch_Camp", [(4862, -3325)]),   # one trader spot only (user 2026-12-01)
         ("Bonemass", [(2813, 4227), (-1720, -2628)]),
     ],
     "plains": [
@@ -120,11 +120,35 @@ def spot_steps(prefab, x, z, shots):
     return s
 
 
+def diag_steps(prefab, x, z):
+    """Like spot_steps but prints the ground profile before and after (contains 'r0=' only: it never fails on the numbers)."""
+    tag = "%s @ %d,%d" % (prefab, x, z)
+    return [
+        step({"do": "hook", "name": "MoveIt.teleport", "args": {"x": x, "z": z}, "contains": "teleporting", "label": "go to " + tag}),
+        step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.worldReady", "expect": "true"}, "timeout": 90}),
+        step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.locationsSeen", "min": 1}, "timeout": 40}),
+        step({"do": "wait", "seconds": 5}),
+        step({"do": "hook", "name": "MoveIt.pickLocation", "args": {"name": prefab, "radius": 200}, "contains": "picked", "label": "find " + tag}),
+        step({"do": "hook", "name": "MoveIt.pickedScan", "args": {"atOld": True}, "contains": "r0=", "label": "BEFORE profile of " + tag}),
+        step({"do": "hook", "name": "MoveIt.pickedMoveAway", "contains": "sent", "label": "move " + tag}),
+        step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.pickedMoved", "expect": "moved"}, "timeout": 30}),
+        step({"do": "wait", "seconds": 8}),
+        step({"do": "hook", "name": "MoveIt.pickedScan", "args": {"atOld": True}, "contains": "r0=", "label": "AFTER 8 s profile of the old spot of " + tag}),
+        step({"do": "hook", "name": "MoveIt.pickedLook", "args": {"atOld": False, "back": 40, "height": 25}, "contains": "looking", "label": "go to the new spot"}),
+        step({"do": "wait", "seconds": 8}),
+        step({"do": "hook", "name": "MoveIt.pickedScan", "args": {"atOld": False}, "contains": "r0=", "label": "profile of the new spot of " + tag}),
+        step({"do": "hook", "name": "MoveIt.pickedLook", "args": {"atOld": True, "back": 40, "height": 25}, "contains": "looking", "label": "go back to the old spot"}),
+        step({"do": "wait", "seconds": 10}),
+        step({"do": "hook", "name": "MoveIt.pickedScan", "args": {"atOld": True}, "contains": "r0=", "label": "AFTER return profile of the old spot of " + tag}),
+        step({"do": "invoke", "method": "Kydl.GameProbe.ProbeApi.Screenshot", "label": "old spot of " + tag}),
+    ]
+
+
 def trees_rocks():
     s = [step({"do": "hook", "name": "MoveIt.teleport", "args": {"x": 1047, "z": -1848}, "contains": "teleporting", "label": "go to the tree/rock spot"}),
          step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.worldReady", "expect": "true"}, "timeout": 60}),
          step({"do": "wait", "seconds": 5})]
-    for what in ("tree", "rock"):
+    for what in ("tree", "rock", "tree:FirTree_small", "tree:Beech_small", "tree:Birch", "tree:Oak", "minerock5", "minerock"):
         s += [step({"do": "hook", "name": "MoveIt.pick", "args": {"what": what, "radius": 80}, "contains": "picked", "label": "pick a " + what}),
               step({"do": "hook", "name": "MoveIt.pickedLook", "args": {"atOld": True, "back": 15, "height": 8}, "contains": "looking"}),
               step({"do": "wait", "seconds": 2}),
@@ -159,8 +183,12 @@ def main():
     names = []
     write_test(folder, "move-spot-trees", "Move one random tree and one rock near (1047,-1848) with Level Ground on; old spot gets plants and natural ground back, new spot has no void (user 2026-12-01).", trees_rocks(), 2)
     names.append("move-spot-trees")
+    for prefab, x, z in (("SwampHut1", 1396, -2247), ("InfestedTree01", 1532, -2256), ("StoneTowerRuins", 144, -766)):
+        name = "move-spot-diag-%s" % prefab.lower()
+        write_test(folder, name, "Diagnosis: ground profile (height against the world generator, 0..30 m east) before / after the move of %s at %d,%d; never fails on the numbers." % (prefab, x, z), diag_steps(prefab, x, z), 1)
+        names.append(name)
     for old in os.listdir(folder):
-        if old.startswith("move-spot-") and old != "move-spot-trees.json":
+        if old.startswith("move-spot-") and old != "move-spot-trees.json" and not old.startswith("move-spot-diag-"):
             os.remove(os.path.join(folder, old))
     for biome, prefabs in SPOTS.items():
         for prefab, positions in prefabs:

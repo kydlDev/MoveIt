@@ -16,7 +16,7 @@ namespace MoveIt.Integrations.Harmony
         {
             if (RuleLog.IsOn()) ModLog.Every("MoveToolPlacementPatch.Prefix", 2d, $"MoveToolPlacementPatch.Prefix(__instance={__instance}, takeInput={takeInput})");
             if (__instance != Player.m_localPlayer) { if (RuleLog.IsOn()) ModLog.Every("MoveToolPlacementPatch.Prefix:18", 2d, $"MoveToolPlacementPatch.Prefix: returns true (line 18) - inputs (__instance={__instance}, takeInput={takeInput})"); return true; }
-            bool holds = MoveToolItem.IsTool(__instance.GetCurrentWeapon());
+            bool holds = MoveToolItem.HeldBy(__instance) != null;
             if (!holds) { if (ToolHeld.Was) { ToolHeld.Was = false; MoveToolController.Dropped(); } { if (RuleLog.IsOn()) ModLog.Every("MoveToolPlacementPatch.Prefix:20", 2d, $"MoveToolPlacementPatch.Prefix: returns true (line 20) - inputs (__instance={__instance}, takeInput={takeInput})"); return true; } }
             ToolHeld.Was = true;
             { var returnedAt22 = !MoveToolController.Update(__instance, takeInput); if (RuleLog.IsOn()) ModLog.Every("MoveToolPlacementPatch.Prefix:22", 2d, $"MoveToolPlacementPatch.Prefix: returns {returnedAt22} (line 22)"); return returnedAt22; }

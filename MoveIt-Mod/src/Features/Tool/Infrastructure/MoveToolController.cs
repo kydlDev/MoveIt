@@ -133,7 +133,7 @@ namespace MoveIt.Features.Tool.Infrastructure
         static int ToolLevel(Player player)
         {
             if (RuleLog.IsOn()) ModLog.Every("MoveToolController.ToolLevel", 2d, $"MoveToolController.ToolLevel(player={player})");
-            ItemDrop.ItemData item = player.GetCurrentWeapon();
+            ItemDrop.ItemData item = MoveToolItem.HeldBy(player) ?? player.GetCurrentWeapon();
             { var returnedAt137 = item != null ? Mathf.Max(1, item.m_quality) : 1; if (RuleLog.IsOn()) ModLog.Every("MoveToolController.ToolLevel:137", 2d, $"MoveToolController.ToolLevel: returns {returnedAt137} (line 137)"); return returnedAt137; }
         }
 

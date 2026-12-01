@@ -261,6 +261,690 @@
       "label": "AFTER new spot of rock"
     },
     {
+      "do": "hook",
+      "name": "MoveIt.pick",
+      "args": {
+        "what": "tree:FirTree_small",
+        "radius": 80
+      },
+      "contains": "picked",
+      "label": "pick a tree:FirTree_small"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 15,
+        "height": 8
+      },
+      "contains": "looking"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "BEFORE tree:FirTree_small"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedMove",
+      "args": {
+        "dx": 20,
+        "dz": 0,
+        "level": 1,
+        "ground": true
+      },
+      "expect": "sent",
+      "label": "move the tree:FirTree_small 20 m with Level Ground on"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.pickedMoved",
+        "expect": "moved"
+      },
+      "timeout": 20
+    },
+    {
+      "do": "wait",
+      "seconds": 5
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedHoles",
+      "args": {
+        "atOld": false,
+        "half": 8
+      },
+      "contains": "0 holes",
+      "label": "new spot: no void"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedGround",
+      "args": {
+        "atOld": true,
+        "dx": 0,
+        "dz": 0,
+        "radius": 6
+      },
+      "contains": "within=yes",
+      "label": "old spot: natural height"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 15,
+        "height": 8
+      },
+      "contains": "looking"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER old spot of tree:FirTree_small"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": false,
+        "back": 15,
+        "height": 8
+      },
+      "contains": "looking"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER new spot of tree:FirTree_small"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pick",
+      "args": {
+        "what": "tree:Beech_small",
+        "radius": 80
+      },
+      "contains": "picked",
+      "label": "pick a tree:Beech_small"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 15,
+        "height": 8
+      },
+      "contains": "looking"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "BEFORE tree:Beech_small"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedMove",
+      "args": {
+        "dx": 20,
+        "dz": 0,
+        "level": 1,
+        "ground": true
+      },
+      "expect": "sent",
+      "label": "move the tree:Beech_small 20 m with Level Ground on"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.pickedMoved",
+        "expect": "moved"
+      },
+      "timeout": 20
+    },
+    {
+      "do": "wait",
+      "seconds": 5
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedHoles",
+      "args": {
+        "atOld": false,
+        "half": 8
+      },
+      "contains": "0 holes",
+      "label": "new spot: no void"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedGround",
+      "args": {
+        "atOld": true,
+        "dx": 0,
+        "dz": 0,
+        "radius": 6
+      },
+      "contains": "within=yes",
+      "label": "old spot: natural height"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 15,
+        "height": 8
+      },
+      "contains": "looking"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER old spot of tree:Beech_small"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": false,
+        "back": 15,
+        "height": 8
+      },
+      "contains": "looking"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER new spot of tree:Beech_small"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pick",
+      "args": {
+        "what": "tree:Birch",
+        "radius": 80
+      },
+      "contains": "picked",
+      "label": "pick a tree:Birch"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 15,
+        "height": 8
+      },
+      "contains": "looking"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "BEFORE tree:Birch"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedMove",
+      "args": {
+        "dx": 20,
+        "dz": 0,
+        "level": 1,
+        "ground": true
+      },
+      "expect": "sent",
+      "label": "move the tree:Birch 20 m with Level Ground on"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.pickedMoved",
+        "expect": "moved"
+      },
+      "timeout": 20
+    },
+    {
+      "do": "wait",
+      "seconds": 5
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedHoles",
+      "args": {
+        "atOld": false,
+        "half": 8
+      },
+      "contains": "0 holes",
+      "label": "new spot: no void"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedGround",
+      "args": {
+        "atOld": true,
+        "dx": 0,
+        "dz": 0,
+        "radius": 6
+      },
+      "contains": "within=yes",
+      "label": "old spot: natural height"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 15,
+        "height": 8
+      },
+      "contains": "looking"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER old spot of tree:Birch"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": false,
+        "back": 15,
+        "height": 8
+      },
+      "contains": "looking"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER new spot of tree:Birch"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pick",
+      "args": {
+        "what": "tree:Oak",
+        "radius": 80
+      },
+      "contains": "picked",
+      "label": "pick a tree:Oak"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 15,
+        "height": 8
+      },
+      "contains": "looking"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "BEFORE tree:Oak"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedMove",
+      "args": {
+        "dx": 20,
+        "dz": 0,
+        "level": 1,
+        "ground": true
+      },
+      "expect": "sent",
+      "label": "move the tree:Oak 20 m with Level Ground on"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.pickedMoved",
+        "expect": "moved"
+      },
+      "timeout": 20
+    },
+    {
+      "do": "wait",
+      "seconds": 5
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedHoles",
+      "args": {
+        "atOld": false,
+        "half": 8
+      },
+      "contains": "0 holes",
+      "label": "new spot: no void"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedGround",
+      "args": {
+        "atOld": true,
+        "dx": 0,
+        "dz": 0,
+        "radius": 6
+      },
+      "contains": "within=yes",
+      "label": "old spot: natural height"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 15,
+        "height": 8
+      },
+      "contains": "looking"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER old spot of tree:Oak"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": false,
+        "back": 15,
+        "height": 8
+      },
+      "contains": "looking"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER new spot of tree:Oak"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pick",
+      "args": {
+        "what": "minerock5",
+        "radius": 80
+      },
+      "contains": "picked",
+      "label": "pick a minerock5"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 15,
+        "height": 8
+      },
+      "contains": "looking"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "BEFORE minerock5"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedMove",
+      "args": {
+        "dx": 20,
+        "dz": 0,
+        "level": 1,
+        "ground": true
+      },
+      "expect": "sent",
+      "label": "move the minerock5 20 m with Level Ground on"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.pickedMoved",
+        "expect": "moved"
+      },
+      "timeout": 20
+    },
+    {
+      "do": "wait",
+      "seconds": 5
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedHoles",
+      "args": {
+        "atOld": false,
+        "half": 8
+      },
+      "contains": "0 holes",
+      "label": "new spot: no void"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedGround",
+      "args": {
+        "atOld": true,
+        "dx": 0,
+        "dz": 0,
+        "radius": 6
+      },
+      "contains": "within=yes",
+      "label": "old spot: natural height"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 15,
+        "height": 8
+      },
+      "contains": "looking"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER old spot of minerock5"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": false,
+        "back": 15,
+        "height": 8
+      },
+      "contains": "looking"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER new spot of minerock5"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pick",
+      "args": {
+        "what": "minerock",
+        "radius": 80
+      },
+      "contains": "picked",
+      "label": "pick a minerock"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 15,
+        "height": 8
+      },
+      "contains": "looking"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "BEFORE minerock"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedMove",
+      "args": {
+        "dx": 20,
+        "dz": 0,
+        "level": 1,
+        "ground": true
+      },
+      "expect": "sent",
+      "label": "move the minerock 20 m with Level Ground on"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.pickedMoved",
+        "expect": "moved"
+      },
+      "timeout": 20
+    },
+    {
+      "do": "wait",
+      "seconds": 5
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedHoles",
+      "args": {
+        "atOld": false,
+        "half": 8
+      },
+      "contains": "0 holes",
+      "label": "new spot: no void"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedGround",
+      "args": {
+        "atOld": true,
+        "dx": 0,
+        "dz": 0,
+        "radius": 6
+      },
+      "contains": "within=yes",
+      "label": "old spot: natural height"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 15,
+        "height": 8
+      },
+      "contains": "looking"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER old spot of minerock"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": false,
+        "back": 15,
+        "height": 8
+      },
+      "contains": "looking"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER new spot of minerock"
+    },
+    {
       "do": "cleanArena"
     }
   ],

@@ -1,6 +1,6 @@
 {
   "name": "move-spot-meadows-hildir_camp-1",
-  "description": "Move Hildir_camp at 1027,-2879 (meadows, seed TestWorld) with Level Ground on: new spot has no void, old spot is natural ground again; screenshots.",
+  "description": "Move Hildir_camp at -4026,-2114 (meadows, seed TestWorld) with Level Ground on: new spot has no void, old spot is natural ground again; screenshots.",
   "timeout": 130,
   "steps": [
     {
@@ -13,11 +13,11 @@
       "do": "hook",
       "name": "MoveIt.teleport",
       "args": {
-        "x": 1027,
-        "z": -2879
+        "x": -4026,
+        "z": -2114
       },
       "contains": "teleporting",
-      "label": "go to Hildir_camp @ 1027,-2879"
+      "label": "go to Hildir_camp @ -4026,-2114"
     },
     {
       "do": "wait",
@@ -49,7 +49,7 @@
         "radius": 200
       },
       "contains": "picked",
-      "label": "find Hildir_camp @ 1027,-2879"
+      "label": "find Hildir_camp @ -4026,-2114"
     },
     {
       "do": "hook",
@@ -69,13 +69,13 @@
     {
       "do": "invoke",
       "method": "Kydl.GameProbe.ProbeApi.Screenshot",
-      "label": "BEFORE Hildir_camp @ 1027,-2879"
+      "label": "BEFORE Hildir_camp @ -4026,-2114"
     },
     {
       "do": "hook",
       "name": "MoveIt.pickedMoveAway",
       "contains": "sent",
-      "label": "move Hildir_camp @ 1027,-2879 away with Level Ground on (tool level by tier)"
+      "label": "move Hildir_camp @ -4026,-2114 away with Level Ground on (tool level by tier)"
     },
     {
       "do": "wait",
@@ -109,12 +109,12 @@
         "half": 0
       },
       "contains": "0 holes",
-      "label": "new spot of Hildir_camp @ 1027,-2879: no void"
+      "label": "new spot of Hildir_camp @ -4026,-2114: no void"
     },
     {
       "do": "invoke",
       "method": "Kydl.GameProbe.ProbeApi.Screenshot",
-      "label": "AFTER new spot Hildir_camp @ 1027,-2879"
+      "label": "AFTER new spot Hildir_camp @ -4026,-2114"
     },
     {
       "do": "hook",
@@ -141,12 +141,12 @@
         "radius": 10
       },
       "contains": "within=yes",
-      "label": "old spot of Hildir_camp @ 1027,-2879: natural height back"
+      "label": "old spot of Hildir_camp @ -4026,-2114: natural height back"
     },
     {
       "do": "invoke",
       "method": "Kydl.GameProbe.ProbeApi.Screenshot",
-      "label": "AFTER old spot Hildir_camp @ 1027,-2879"
+      "label": "AFTER old spot Hildir_camp @ -4026,-2114"
     },
     {
       "do": "cleanArena"

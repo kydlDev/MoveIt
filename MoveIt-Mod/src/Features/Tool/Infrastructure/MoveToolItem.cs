@@ -37,7 +37,20 @@ namespace MoveIt.Features.Tool.Infrastructure
 
         /// <summary>True when the item is the Move Tool (by its prefab name).</summary>
         internal static bool IsTool(ItemDrop.ItemData item) =>
-            item != null && item.m_dropPrefab != null && item.m_dropPrefab.name == PrefabName;
+            item != null && ((item.m_dropPrefab != null && item.m_dropPrefab.name.StartsWith(PrefabName)) || (item.m_shared != null && item.m_shared.m_name == DisplayName));
+
+        /// <summary>The tool item the player holds in the right hand (a Hammer-type tool is not always the "current weapon"), or null.</summary>
+        internal static ItemDrop.ItemData HeldBy(Player player)
+        {
+            if (RuleLog.IsOn()) ModLog.Every("MoveToolItem.HeldBy", 2d, $"MoveToolItem.HeldBy(player={player})");
+            if (player == null) { if (RuleLog.IsOn()) ModLog.Every("MoveToolItem.HeldBy:46", 2d, $"MoveToolItem.HeldBy: returns null (line 46) - inputs (player={player})"); return null; }
+            Inventory inventory = player.GetInventory();
+            if (inventory != null)
+                foreach (ItemDrop.ItemData equipped in inventory.GetEquippedItems())
+                    if (IsTool(equipped)) { var returnedEquipped = equipped; if (RuleLog.IsOn()) ModLog.Every("MoveToolItem.HeldBy:equipped", 2d, $"MoveToolItem.HeldBy: returns equipped {returnedEquipped}"); return returnedEquipped; }
+            ItemDrop.ItemData weapon = player.GetCurrentWeapon();
+            { var returnedAt50 = IsTool(weapon) ? weapon : null; if (RuleLog.IsOn()) ModLog.Every("MoveToolItem.HeldBy:50", 2d, $"MoveToolItem.HeldBy: returns {returnedAt50} (line 50)"); return returnedAt50; }
+        }
 
         private static void Add()
         {
@@ -52,6 +65,7 @@ namespace MoveIt.Features.Tool.Infrastructure
             shared.m_maxQuality = MaxQuality;
             shared.m_useDurability = false;
             shared.m_buildPieces = EmptyTable();
+            ApplyModel(prefab);
             KyPrefabs.Add(prefab);
 
             KyResult r = KyItems.Contribute(new KyContribution
@@ -69,13 +83,61 @@ namespace MoveIt.Features.Tool.Infrastructure
             else ModLog.Verbose("MoveToolItem: added " + Id + " (clone of " + VanillaBase + ", max quality " + MaxQuality + ")");
         }
 
+        internal const string ModelAsset = "MoveItToolModel";
+
+        /// <summary>
+        /// Replaces the cloned Hammer's look with the Blender model from the "moveit" bundle (it sits in a child of the "attach" node: the game resets the
+        /// node's own rotation on equip). The bundle materials are Standard; they take the shader of the Hammer's own material (kept from the game).
+        /// Expected outcome: true when the model was put in, false when the bundle or the model is missing (the Hammer look stays).
+        /// </summary>
+        private static bool ApplyModel(GameObject prefab)
+        {
+            AssetBundle bundle = Plugin.Bundle;
+            GameObject model = bundle != null ? bundle.LoadAsset<GameObject>(ModelAsset) : null;
+            if (model == null) { ModLog.Warn("MoveToolItem.ApplyModel: no model '" + ModelAsset + "' in the bundle (bundle " + (bundle != null) + ") - the Hammer look stays"); return false; }
+            Transform attach = prefab.transform.Find("attach");
+            if (attach == null)
+            {
+                ModLog.Warn("MoveToolItem.ApplyModel: the cloned Hammer '" + prefab.name + "' has no 'attach' child (children " + prefab.transform.childCount + ") - the Hammer look stays");
+                return false;
+            }
+
+            Shader gameShader = null;
+            foreach (Renderer old in prefab.GetComponentsInChildren<Renderer>(true))
+            {
+                if (gameShader == null && old.sharedMaterial != null) gameShader = old.sharedMaterial.shader;
+                old.enabled = false;
+            }
+            GameObject visual = Object.Instantiate(model, attach);
+            visual.name = "MoveItToolVisual";
+            visual.transform.localPosition = Vector3.zero;
+            visual.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);       // the model points +Z, the held tool points up (+Y)
+            visual.transform.localScale = Vector3.one;
+            int fixedMats = 0;
+            foreach (Renderer r in visual.GetComponentsInChildren<Renderer>(true))
+            {
+                r.enabled = true;
+                if (r.sharedMaterial == null) continue;
+                var copy = new Material(r.sharedMaterial);
+                Color color = copy.HasProperty("_Color") ? copy.color : Color.white;
+                Color emission = copy.IsKeywordEnabled("_EMISSION") && copy.HasProperty("_EmissionColor") ? copy.GetColor("_EmissionColor") : Color.black;
+                if (gameShader != null) copy.shader = gameShader;
+                if (copy.HasProperty("_Color")) copy.color = color;
+                if (copy.HasProperty("_EmissionColor")) copy.SetColor("_EmissionColor", emission);
+                r.sharedMaterial = copy;
+                fixedMats++;
+            }
+            ModLog.Verbose("MoveToolItem.ApplyModel: model put in (" + visual.GetComponentsInChildren<Renderer>(true).Length + " renderers, " + fixedMats + " materials, shader " + (gameShader != null ? gameShader.name : "none") + ")");
+            return true;
+        }
+
         private static KyRecipe Recipe()
         {
             if (RuleLog.IsOn()) ModLog.Every("MoveToolItem.Recipe", 2d, $"MoveToolItem.Recipe(lines={Cost.Length}, perLevel={UpgradeAmountPerLevel})");
             var resources = new KyResource[Cost.Length];
             for (int i = 0; i < resources.Length; i++)
                 resources[i] = new KyResource(Cost[i].Key, Cost[i].Value) { AmountPerLevel = UpgradeAmountPerLevel, Recover = true };
-            { var returnedAt78 = new KyRecipe { CraftingStation = "forge", MinStationLevel = 1, Amount = 1, Resources = resources }; if (RuleLog.IsOn()) ModLog.Every("MoveToolItem.Recipe:78", 2d, $"MoveToolItem.Recipe: returns {returnedAt78} (line 78)"); return returnedAt78; }
+            { var returnedAt89 = new KyRecipe { CraftingStation = "forge", MinStationLevel = 1, Amount = 1, Resources = resources }; if (RuleLog.IsOn()) ModLog.Every("MoveToolItem.Recipe:89", 2d, $"MoveToolItem.Recipe: returns {returnedAt89} (line 89)"); return returnedAt89; }
         }
 
         private static PieceTable EmptyTable()
@@ -86,7 +148,7 @@ namespace MoveIt.Features.Tool.Infrastructure
             Object.DontDestroyOnLoad(holder);
             PieceTable table = holder.AddComponent<PieceTable>();
             table.m_pieces = new List<GameObject>();
-            { var returnedAt89 = table; if (RuleLog.IsOn()) ModLog.Every("MoveToolItem.EmptyTable:89", 2d, $"MoveToolItem.EmptyTable: returns {returnedAt89} (line 89)"); return returnedAt89; }
+            { var returnedAt100 = table; if (RuleLog.IsOn()) ModLog.Every("MoveToolItem.EmptyTable:100", 2d, $"MoveToolItem.EmptyTable: returns {returnedAt100} (line 100)"); return returnedAt100; }
         }
     }
 }

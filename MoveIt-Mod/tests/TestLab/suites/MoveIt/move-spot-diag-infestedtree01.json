@@ -1,6 +1,6 @@
 {
-  "name": "move-spot-swamp-bogwitch_camp-2",
-  "description": "Move BogWitch_Camp at -1986,-2620 (swamp, seed TestWorld) with Level Ground on: new spot has no void, old spot is natural ground again; screenshots.",
+  "name": "move-spot-diag-infestedtree01",
+  "description": "Diagnosis: ground profile (height against the world generator, 0..30 m east) before / after the move of InfestedTree01 at 1532,-2256; never fails on the numbers.",
   "timeout": 130,
   "steps": [
     {
@@ -13,11 +13,11 @@
       "do": "hook",
       "name": "MoveIt.teleport",
       "args": {
-        "x": -1986,
-        "z": -2620
+        "x": 1532,
+        "z": -2256
       },
       "contains": "teleporting",
-      "label": "go to BogWitch_Camp @ -1986,-2620"
+      "label": "go to InfestedTree01 @ 1532,-2256"
     },
     {
       "do": "wait",
@@ -26,7 +26,7 @@
         "name": "MoveIt.worldReady",
         "expect": "true"
       },
-      "timeout": 60
+      "timeout": 90
     },
     {
       "do": "wait",
@@ -45,37 +45,26 @@
       "do": "hook",
       "name": "MoveIt.pickLocation",
       "args": {
-        "name": "BogWitch_Camp",
+        "name": "InfestedTree01",
         "radius": 200
       },
       "contains": "picked",
-      "label": "find BogWitch_Camp @ -1986,-2620"
+      "label": "find InfestedTree01 @ 1532,-2256"
     },
     {
       "do": "hook",
-      "name": "MoveIt.pickedLook",
+      "name": "MoveIt.pickedScan",
       "args": {
-        "atOld": true,
-        "back": 40,
-        "height": 25
+        "atOld": true
       },
-      "contains": "looking",
-      "label": "view the old spot"
-    },
-    {
-      "do": "wait",
-      "seconds": 2
-    },
-    {
-      "do": "invoke",
-      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
-      "label": "BEFORE BogWitch_Camp @ -1986,-2620"
+      "contains": "r0=",
+      "label": "BEFORE profile of InfestedTree01 @ 1532,-2256"
     },
     {
       "do": "hook",
       "name": "MoveIt.pickedMoveAway",
       "contains": "sent",
-      "label": "move BogWitch_Camp @ -1986,-2620 away with Level Ground on (tool level by tier)"
+      "label": "move InfestedTree01 @ 1532,-2256"
     },
     {
       "do": "wait",
@@ -87,6 +76,19 @@
       "timeout": 30
     },
     {
+      "do": "wait",
+      "seconds": 8
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedScan",
+      "args": {
+        "atOld": true
+      },
+      "contains": "r0=",
+      "label": "AFTER 8 s profile of the old spot of InfestedTree01 @ 1532,-2256"
+    },
+    {
       "do": "hook",
       "name": "MoveIt.pickedLook",
       "args": {
@@ -95,7 +97,7 @@
         "height": 25
       },
       "contains": "looking",
-      "label": "go to the new spot (so its zone is loaded)"
+      "label": "go to the new spot"
     },
     {
       "do": "wait",
@@ -103,18 +105,12 @@
     },
     {
       "do": "hook",
-      "name": "MoveIt.pickedHoles",
+      "name": "MoveIt.pickedScan",
       "args": {
-        "atOld": false,
-        "half": 0
+        "atOld": false
       },
-      "contains": "0 holes",
-      "label": "new spot of BogWitch_Camp @ -1986,-2620: no void"
-    },
-    {
-      "do": "invoke",
-      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
-      "label": "AFTER new spot BogWitch_Camp @ -1986,-2620"
+      "contains": "r0=",
+      "label": "profile of the new spot of InfestedTree01 @ 1532,-2256"
     },
     {
       "do": "hook",
@@ -125,28 +121,25 @@
         "height": 25
       },
       "contains": "looking",
-      "label": "go to the old spot"
+      "label": "go back to the old spot"
     },
     {
       "do": "wait",
-      "seconds": 8
+      "seconds": 10
     },
     {
       "do": "hook",
-      "name": "MoveIt.pickedGround",
+      "name": "MoveIt.pickedScan",
       "args": {
-        "atOld": true,
-        "dx": 0,
-        "dz": 0,
-        "radius": 10
+        "atOld": true
       },
-      "contains": "within=yes",
-      "label": "old spot of BogWitch_Camp @ -1986,-2620: natural height back"
+      "contains": "r0=",
+      "label": "AFTER return profile of the old spot of InfestedTree01 @ 1532,-2256"
     },
     {
       "do": "invoke",
       "method": "Kydl.GameProbe.ProbeApi.Screenshot",
-      "label": "AFTER old spot BogWitch_Camp @ -1986,-2620"
+      "label": "old spot of InfestedTree01 @ 1532,-2256"
     },
     {
       "do": "cleanArena"
