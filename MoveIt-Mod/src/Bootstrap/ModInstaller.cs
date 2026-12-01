@@ -35,6 +35,7 @@ namespace MoveIt.Bootstrap
             Current = this;
             bool page = HubTabs.RegisterModPage(_config);
             Add(new ExampleFeature(Deps));
+            Add(new Features.Moves.Infrastructure.MovesFeature(Deps));
             bool started = Refresh();
             ModLog.Verbose("ModInstaller: installed " + Features.Count + " feature(s), hub page " + page + ", started " + started);
             return page && started;
