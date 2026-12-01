@@ -19,6 +19,11 @@ namespace MoveIt.Configuration
         // no MenuKey: the mod's menu is a set of tabs in the KY hub (F6, KydlCore), see src/Presentation/Hub/Registration/HubTabs.cs
         // One functionality = one [General] switch "Enable <Category>" (PROJECT_RULES 11), only when the mod has several of them, e.g.:
         //   public static ConfigEntry<bool> ColoursEnable;   // bound in General as "Enable Colours" with the value of the old Colours Enable entry;  on only when On && ColoursEnable.Value
+        // [Move Tool] keys while the tool is held (D-026); the mouse buttons and wheel are fixed: left = pick / place, right = cancel, wheel = rotate
+        public static ConfigEntry<UnityEngine.KeyCode> NudgeForwardKey, NudgeBackKey, NudgeLeftKey, NudgeRightKey, NudgeUpKey, NudgeDownKey;
+        public static ConfigEntry<UnityEngine.KeyCode> UndoKey, ResetKey, LevelGroundKey;
+        public static ConfigEntry<bool> LevelGroundByDefault;
+        public static ConfigEntry<float> NudgeStep, RotateStepDegrees, MaxReach;
         // [DebugLog]
         public static ConfigEntry<bool> DebugLog;
 
@@ -54,6 +59,34 @@ namespace MoveIt.Configuration
         { if (RuleLog.IsOn()) ModLog.Verbose($"ModSettings.Old: no orphaned entry holds a bool for the {sectionAndKey.Length / 2} given section/key pairs (orphans {(dict != null ? dict.Count : 0)}) - returns the default true"); return true; }
     }
 
+        private static ConfigEntry<UnityEngine.KeyCode> Key(ConfigFile c, string name, UnityEngine.KeyCode def, string what)
+        {
+            return c.Bind("Move Tool", name, def, what + " Only works while the Move Tool is in your hand.");
+        }
+
+        private static ConfigEntry<float> Range(ConfigFile c, string name, float def, float min, float max, string what)
+        {
+            return c.Bind("Move Tool", name, def, new ConfigDescription(what, new AcceptableValueRange<float>(min, max)));
+        }
+
+        private static void BindMoveTool(ConfigFile c)
+        {
+            NudgeForwardKey = Key(c, "Nudge Forward", UnityEngine.KeyCode.UpArrow, "Moves the held object away from you.");
+            NudgeBackKey = Key(c, "Nudge Back", UnityEngine.KeyCode.DownArrow, "Moves the held object towards you.");
+            NudgeLeftKey = Key(c, "Nudge Left", UnityEngine.KeyCode.LeftArrow, "Moves the held object to the left.");
+            NudgeRightKey = Key(c, "Nudge Right", UnityEngine.KeyCode.RightArrow, "Moves the held object to the right.");
+            NudgeUpKey = Key(c, "Raise", UnityEngine.KeyCode.PageUp, "Raises the held object.");
+            NudgeDownKey = Key(c, "Lower", UnityEngine.KeyCode.PageDown, "Lowers the held object.");
+            UndoKey = Key(c, "Undo", UnityEngine.KeyCode.Z, "Undoes the last move of the selected object.");
+            ResetKey = Key(c, "Reset To Original", UnityEngine.KeyCode.R, "Puts the selected object back at its original spot.");
+            LevelGroundKey = Key(c, "Level Ground", UnityEngine.KeyCode.G, "Switches levelling the ground at the new spot on or off for this move.");
+            LevelGroundByDefault = c.Bind("Move Tool", "Level Ground By Default", true,
+                "When on, the ground at the new spot is levelled unless you switch it off with the Level Ground key during the move.");
+            NudgeStep = Range(c, "Nudge Step", 0.25f, MoveIt.Features.Moves.Domain.NudgeRules.MinStep, MoveIt.Features.Moves.Domain.NudgeRules.MaxStep, "How far one key press moves the held object, in metres.");
+            RotateStepDegrees = Range(c, "Rotate Step", 15f, 1f, 90f, "How many degrees one mouse wheel notch turns the held object.");
+            MaxReach = Range(c, "Maximum Reach", 20f, 2f, 100f, "How far from you the new spot may be, in metres.");
+        }
+
         /// Expected outcome: every player entry is bound (returns that check).
         public static bool Bind(ConfigFile c)
         {
@@ -61,6 +94,7 @@ namespace MoveIt.Configuration
 
             EnableMod = c.Bind("General", "Enable Mod", Old(c, "General", "Enable mod", "General", "EnableAll"),
                 ConfigOrder.First("Switches the whole mod on / off while playing. Off: no effects from this mod; things already built stay in the world."));
+            BindMoveTool(c);
             DebugLog = c.Bind("DebugLog", "Enable", false,
                 "Writes detailed lines about everything the mod does to the BepInEx log (for bug reports). Leave off while playing normally.");
 
