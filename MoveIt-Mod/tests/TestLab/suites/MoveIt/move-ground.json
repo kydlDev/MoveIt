@@ -19,7 +19,7 @@
     { "do": "hook", "name": "MoveIt.heightDelta", "args": { "target": "floor", "dx": 5, "dz": 0 }, "expect": "0.0", "label": "5 m past the floor is levelled (the floor is 2 m wide: 4 m margin + its half diagonal)" },
     { "do": "hook", "name": "MoveIt.heightDelta", "args": { "target": "floor", "dx": 0, "dz": -5 }, "expect": "0.0", "label": "5 m behind the floor is levelled" },
     { "do": "hook", "name": "MoveIt.heightDelta", "args": { "target": "floor", "dx": 8, "dz": 0 }, "expect": "-1.5", "label": "8 m past the floor is outside the square: still the pit" },
-    { "do": "hook", "name": "MoveIt.heightDelta", "args": { "target": "floor", "dx": -24, "dz": 0 }, "expect": "0.0", "label": "the old spot has its natural height back (level with the flat world)" },
+    { "do": "wait", "until": { "check": "hook", "name": "MoveIt.naturalDelta", "args": { "target": "floor", "dx": -24, "dz": 0 }, "min": -0.3, "max": 0.3 }, "timeout": 10 },
     { "do": "wait", "seconds": 3 },
     { "do": "wait", "until": { "check": "hook", "name": "MoveIt.plantsNear", "args": { "target": "floor", "dx": -24, "dz": 0, "radius": 9 }, "min": 1 }, "timeout": 10 },
     { "do": "hook", "name": "MoveIt.look", "args": { "target": "floor", "dx": -12, "dz": 0, "back": 30, "height": 14 }, "contains": "looking at", "label": "view both spots" },

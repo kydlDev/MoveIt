@@ -120,6 +120,17 @@ namespace MoveIt.Testing.TestHooks
             return (delta + 0f).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
         }
 
+        /// How far the ground at (target + dx, target + dz) is above the world generator's own height there (0 = natural ground; the KydlFlat test world is NOT natural: its flat 53 m is baked terrain work).
+        [TestHook("MoveIt.naturalDelta")]
+        static double NaturalDelta(GameObject target, double dx = 0, double dz = 0)
+        {
+            if (target == null || ZoneSystem.instance == null || WorldGenerator.instance == null) return double.NaN;
+            Vector3 p = target.transform.position + new Vector3((float)dx, 0f, (float)dz);
+            float ground = ZoneSystem.instance.GetGroundHeight(p), world = WorldGenerator.instance.GetHeight(p.x, p.z);
+            ModLog.Verbose($"ModTestHooks.NaturalDelta(at={p:F1}): ground {ground:F2}, world generator {world:F2}");
+            return System.Math.Round(ground - world, 1);
+        }
+
         /// Shapes the test ground: levels a square (half side `half`) around (target + dx, target + dz) to the target's height + dy, through the same terrain op the mod uses. Returns "levelled" or why not.
         [TestHook("MoveIt.dig")]
         static string Dig(GameObject target, double dx, double dz, double dy, int half = 9)
