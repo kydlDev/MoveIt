@@ -1,0 +1,16 @@
+{
+  "name": "tool-item",
+  "description": "The Move Tool item exists in the game (Hammer clone, KY-Items) and can be held in the inventory (T-006 d, D-012..D-015)",
+  "timeout": 60,
+  "steps": [
+    { "do": "hook", "name": "MoveIt.arena", "contains": "arena at", "label": "start on the arena spot" },
+    { "do": "hook", "name": "MoveIt.toolExists", "expect": true, "label": "the Move Tool prefab was made" },
+    { "do": "give", "prefab": "MoveItTool", "count": 1 },
+    { "do": "check", "check": "hasItem", "prefab": "MoveItTool", "count": 1, "label": "the tool is in the inventory" },
+    { "do": "cleanArena" }
+  ],
+  "asserts": [
+    { "check": "hook", "name": "kc.errorsThisTest", "expect": "errors 0" },
+    { "check": "noErrors", "source": "MoveIt" }
+  ]
+}

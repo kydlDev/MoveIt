@@ -28,6 +28,9 @@
     "startup-clean",
     "hub-page",
     "feature-toggle",
-    "example-command"
+    "example-command",
+    "tool-item",
+    "move-undo-reset",
+    "move-relog"
   ]
 }

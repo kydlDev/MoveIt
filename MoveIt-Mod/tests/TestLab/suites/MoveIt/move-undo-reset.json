@@ -1,0 +1,26 @@
+{
+  "name": "move-undo-reset",
+  "description": "A player-built piece moves through the real client path, undo steps back, reset returns to the original spot and clears the steps (T-006 b/d, D-009, D-024, D-028)",
+  "timeout": 90,
+  "steps": [
+    { "do": "hook", "name": "MoveIt.arena", "contains": "arena at", "label": "start on the arena spot" },
+    { "do": "spawn", "prefab": "wood_floor", "dz": 3, "owner": "me", "as": "floor" },
+    { "do": "hook", "name": "MoveIt.mark", "args": { "target": "floor" }, "label": "remember the start spot" },
+    { "do": "hook", "name": "MoveIt.move", "args": { "target": "floor", "dx": 2 }, "expect": "sent", "label": "move 2 m to the side" },
+    { "do": "wait", "until": { "check": "hook", "name": "MoveIt.offset", "args": { "target": "floor" }, "expect": "2.0,0.0,0.0" }, "timeout": 5 },
+    { "do": "hook", "name": "MoveIt.move", "args": { "target": "floor", "dz": 1 }, "expect": "sent", "label": "second move 1 m forward" },
+    { "do": "wait", "until": { "check": "hook", "name": "MoveIt.offset", "args": { "target": "floor" }, "expect": "2.0,0.0,1.0" }, "timeout": 5 },
+    { "do": "hook", "name": "MoveIt.undo", "args": { "target": "floor" }, "expect": "sent", "label": "undo the second move" },
+    { "do": "wait", "until": { "check": "hook", "name": "MoveIt.offset", "args": { "target": "floor" }, "expect": "2.0,0.0,0.0" }, "timeout": 5 },
+    { "do": "hook", "name": "MoveIt.reset", "args": { "target": "floor" }, "expect": "sent", "label": "reset to the original spot" },
+    { "do": "wait", "until": { "check": "hook", "name": "MoveIt.offset", "args": { "target": "floor" }, "expect": "0.0,0.0,0.0" }, "timeout": 5 },
+    { "do": "hook", "name": "MoveIt.undo", "args": { "target": "floor" }, "label": "undo after a reset has nothing to undo" },
+    { "do": "wait", "seconds": 1 },
+    { "do": "hook", "name": "MoveIt.offset", "args": { "target": "floor" }, "expect": "0.0,0.0,0.0", "label": "the piece did not move again" },
+    { "do": "cleanArena" }
+  ],
+  "asserts": [
+    { "check": "hook", "name": "kc.errorsThisTest", "expect": "errors 0" },
+    { "check": "noErrors", "source": "MoveIt" }
+  ]
+}
