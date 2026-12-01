@@ -2,27 +2,113 @@
   "name": "MoveIt",
   "description": "MoveIt: loads with its exact KydlCore, registers its KY hub page, every feature switches live, its commands reach the real handlers (MIGRATION_PLAN C14-C21)",
   "requireMods": [
-    { "guid": "com.kydldev.MoveIt", "minVersion": "1.0.0" },
-    { "guid": "com.kydldev.KydlCore", "minVersion": "1.2.2" }
+    {
+      "guid": "com.kydldev.MoveIt",
+      "minVersion": "1.0.0"
+    },
+    {
+      "guid": "com.kydldev.KydlCore",
+      "minVersion": "1.2.2"
+    }
   ],
   "configOverrides": [
-    { "guid": "com.kydldev.MoveIt", "section": "General", "key": "Enable Mod", "value": "true" },
-    { "guid": "com.kydldev.MoveIt", "section": "DebugLog", "key": "Enable", "value": "true" },
-    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Nudge Forward", "value": "UpArrow" },
-    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Nudge Back", "value": "DownArrow" },
-    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Nudge Left", "value": "LeftArrow" },
-    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Nudge Right", "value": "RightArrow" },
-    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Raise", "value": "PageUp" },
-    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Lower", "value": "PageDown" },
-    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Undo", "value": "Z" },
-    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Reset To Original", "value": "R" },
-    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Level Ground", "value": "G" },
-    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Level Ground By Default", "value": "true" },
-    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Nudge Step", "value": "0.25" },
-    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Rotate Step", "value": "15" },
-    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Maximum Reach", "value": "20" }
+    {
+      "guid": "com.kydldev.MoveIt",
+      "section": "General",
+      "key": "Enable Mod",
+      "value": "true"
+    },
+    {
+      "guid": "com.kydldev.MoveIt",
+      "section": "DebugLog",
+      "key": "Enable",
+      "value": "true"
+    },
+    {
+      "guid": "com.kydldev.MoveIt",
+      "section": "Move Tool",
+      "key": "Nudge Forward",
+      "value": "UpArrow"
+    },
+    {
+      "guid": "com.kydldev.MoveIt",
+      "section": "Move Tool",
+      "key": "Nudge Back",
+      "value": "DownArrow"
+    },
+    {
+      "guid": "com.kydldev.MoveIt",
+      "section": "Move Tool",
+      "key": "Nudge Left",
+      "value": "LeftArrow"
+    },
+    {
+      "guid": "com.kydldev.MoveIt",
+      "section": "Move Tool",
+      "key": "Nudge Right",
+      "value": "RightArrow"
+    },
+    {
+      "guid": "com.kydldev.MoveIt",
+      "section": "Move Tool",
+      "key": "Raise",
+      "value": "PageUp"
+    },
+    {
+      "guid": "com.kydldev.MoveIt",
+      "section": "Move Tool",
+      "key": "Lower",
+      "value": "PageDown"
+    },
+    {
+      "guid": "com.kydldev.MoveIt",
+      "section": "Move Tool",
+      "key": "Undo",
+      "value": "Z"
+    },
+    {
+      "guid": "com.kydldev.MoveIt",
+      "section": "Move Tool",
+      "key": "Reset To Original",
+      "value": "R"
+    },
+    {
+      "guid": "com.kydldev.MoveIt",
+      "section": "Move Tool",
+      "key": "Level Ground",
+      "value": "G"
+    },
+    {
+      "guid": "com.kydldev.MoveIt",
+      "section": "Move Tool",
+      "key": "Level Ground By Default",
+      "value": "true"
+    },
+    {
+      "guid": "com.kydldev.MoveIt",
+      "section": "Move Tool",
+      "key": "Nudge Step",
+      "value": "0.25"
+    },
+    {
+      "guid": "com.kydldev.MoveIt",
+      "section": "Move Tool",
+      "key": "Rotate Step",
+      "value": "15"
+    },
+    {
+      "guid": "com.kydldev.MoveIt",
+      "section": "Move Tool",
+      "key": "Maximum Reach",
+      "value": "20"
+    }
   ],
-  "setup": { "timeOfDay": 0.5, "freezeTime": 1, "god": 1, "hideUnlockPopups": 1 },
+  "setup": {
+    "timeOfDay": 0.5,
+    "freezeTime": 1,
+    "god": 1,
+    "hideUnlockPopups": 1
+  },
   "resetBetweenTests": true,
   "tests": [
     "startup-clean",
@@ -32,6 +118,113 @@
     "tool-item",
     "move-undo-reset",
     "move-relog",
-    "move-ground"
+    "move-ground",
+    "move-spot-trees",
+    "move-spot-meadows-dolmen01-1",
+    "move-spot-meadows-dolmen01-2",
+    "move-spot-meadows-dolmen03-1",
+    "move-spot-meadows-dolmen03-2",
+    "move-spot-meadows-woodhouse9-1",
+    "move-spot-meadows-woodhouse9-2",
+    "move-spot-meadows-woodhouse5-1",
+    "move-spot-meadows-woodhouse13-1",
+    "move-spot-meadows-woodhouse13-2",
+    "move-spot-meadows-stonecircle-1",
+    "move-spot-meadows-stonecircle-2",
+    "move-spot-meadows-woodfarm1-1",
+    "move-spot-meadows-shipsetting01-1",
+    "move-spot-meadows-runestone_boars-1",
+    "move-spot-meadows-woodvillage1-1",
+    "move-spot-meadows-woodvillage1-2",
+    "move-spot-meadows-woodvillage2-1",
+    "move-spot-meadows-hildir_camp-1",
+    "move-spot-meadows-hildir_camp-2",
+    "move-spot-meadows-hildir_camp-3",
+    "move-spot-blackforest-ruin1-1",
+    "move-spot-blackforest-ruin1-2",
+    "move-spot-blackforest-ruin1-3",
+    "move-spot-blackforest-stonetowerruins-1",
+    "move-spot-blackforest-stonetowerruins-2",
+    "move-spot-blackforest-stonetowerruins-3",
+    "move-spot-blackforest-stonetowerruins-4",
+    "move-spot-blackforest-vendor_blackforest-1",
+    "move-spot-blackforest-gdking-1",
+    "move-spot-blackforest-gdking-2",
+    "move-spot-swamp-swamphut1-1",
+    "move-spot-swamp-swamphut3-1",
+    "move-spot-swamp-swamphut3-2",
+    "move-spot-swamp-swamphut4-1",
+    "move-spot-swamp-infestedtree01-1",
+    "move-spot-swamp-infestedtree01-2",
+    "move-spot-swamp-swampwell1-1",
+    "move-spot-swamp-shipwreck01-1",
+    "move-spot-swamp-shipwreck03-1",
+    "move-spot-swamp-shipwreck02-1",
+    "move-spot-swamp-shipwreck02-2",
+    "move-spot-swamp-bogwitch_camp-1",
+    "move-spot-swamp-bogwitch_camp-2",
+    "move-spot-swamp-bonemass-1",
+    "move-spot-swamp-bonemass-2",
+    "move-spot-plains-tarpit1-1",
+    "move-spot-plains-tarpit3-1",
+    "move-spot-plains-goblincamp2-1",
+    "move-spot-plains-goblincamp2-2",
+    "move-spot-plains-goblincamp2-3",
+    "move-spot-plains-stonehenge5-1",
+    "move-spot-plains-stonehenge6-1",
+    "move-spot-plains-ruin3-1",
+    "move-spot-plains-stonetower1-1",
+    "move-spot-plains-stonetower1-2",
+    "move-spot-plains-hildir_plainsfortress-1",
+    "move-spot-plains-hildir_plainsfortress-2",
+    "move-spot-plains-goblinking-1",
+    "move-spot-plains-goblinking-2",
+    "move-spot-mountain-abandonedlogcabin04-1",
+    "move-spot-mountain-abandonedlogcabin04-2",
+    "move-spot-mountain-stonetowerruins05-1",
+    "move-spot-mountain-stonetowerruins05-2",
+    "move-spot-mountain-abandonedlogcabin03-1",
+    "move-spot-mountain-mountaingrave01-1",
+    "move-spot-mountain-mountaingrave01-2",
+    "move-spot-mountain-dragonqueen-1",
+    "move-spot-mountain-dragonqueen-2",
+    "move-spot-mistlands-mistlands_swords2-1",
+    "move-spot-mistlands-mistlands_swords1-1",
+    "move-spot-mistlands-mistlands_swords3-1",
+    "move-spot-mistlands-mistlands_giant1-1",
+    "move-spot-mistlands-mistlands_giant1-2",
+    "move-spot-mistlands-mistlands_giant1-3",
+    "move-spot-mistlands-mistlands_rockspire1-1",
+    "move-spot-mistlands-mistlands_rockspire1-2",
+    "move-spot-mistlands-mistlands_guardtower3_ruined_new-1",
+    "move-spot-mistlands-mistlands_guardtower1_ruined_new-1",
+    "move-spot-mistlands-mistlands_guardtower1_ruined_new-2",
+    "move-spot-ashlands-sulfurarch-1",
+    "move-spot-ashlands-sulfurarch-2",
+    "move-spot-ashlands-sulfurarch-3",
+    "move-spot-ashlands-charredruins1-1",
+    "move-spot-ashlands-charredruins1-2",
+    "move-spot-ashlands-charredruins2-1",
+    "move-spot-ashlands-charredruins2-2",
+    "move-spot-ashlands-charredruins3-1",
+    "move-spot-ashlands-charredruins3-2",
+    "move-spot-ashlands-leviathanlava-1",
+    "move-spot-ashlands-leviathanlava-2",
+    "move-spot-ashlands-charredfortress-1",
+    "move-spot-ashlands-charredfortress-2",
+    "move-spot-ashlands-faderlocation-1",
+    "move-spot-ashlands-faderlocation-2",
+    "move-spot-deepnorth-northvillage-1",
+    "move-spot-deepnorth-northvillage-2",
+    "move-spot-deepnorth-northvillage-3",
+    "move-spot-deepnorth-thehole01-1",
+    "move-spot-deepnorth-thehole01-2",
+    "move-spot-deepnorth-thehole01-3",
+    "move-spot-deepnorth-dn_gammeltrollfrac02-1",
+    "move-spot-deepnorth-dn_gammeltrollfrac02-2",
+    "move-spot-deepnorth-dn_gammeltrollfrac01-1",
+    "move-spot-deepnorth-dn_gammeltrollfrac01-2",
+    "move-spot-deepnorth-dn_bossroom-1",
+    "move-spot-deepnorth-dn_bossroom-2"
   ]
 }

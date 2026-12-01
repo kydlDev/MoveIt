@@ -179,6 +179,7 @@ namespace MoveIt.Testing.TestHooks
         static ZDOID _picked = ZDOID.None;
         static Vector3 _pickedStart;
         static string _pickedName = "";
+        static Vector3? _teleportTarget;
 
         /// Puts the player on the ground at world x, z (the world around loads by itself; wait for it with MoveIt.worldReady).
         [TestHook("MoveIt.teleport")]
@@ -188,7 +189,10 @@ namespace MoveIt.Testing.TestHooks
             if (p == null || ZoneSystem.instance == null) return "no player or world";
             var at = new Vector3((float)x, 0f, (float)z);
             at.y = ZoneSystem.instance.GetGroundHeight(at) + 2f;
-            p.TeleportTo(at, p.transform.rotation, false);
+            _teleportTarget = at;
+            p.SetGodMode(true);
+            p.SetHealth(p.GetMaxHealth());
+            p.TeleportTo(at, p.transform.rotation, true);
             ModLog.Verbose($"ModTestHooks.Teleport: to {at:F1}");
             return "teleporting to " + at.x.ToString("0", C) + "," + at.y.ToString("0", C) + "," + at.z.ToString("0", C);
         }
@@ -200,6 +204,18 @@ namespace MoveIt.Testing.TestHooks
         static bool WorldReady()
         {
             Player p = Player.m_localPlayer;
+            if (p == null && Game.instance != null)
+            {
+                // the player died or vanished (black death screen): ask for the respawn so the test run does not hang on a dead screen
+                Game.instance.RequestRespawn(0f);
+                ModLog.Verbose("ModTestHooks.WorldReady: no local player, respawn requested");
+                return false;
+            }
+            if (p != null && _teleportTarget.HasValue)
+            {
+                Vector3 d = p.transform.position - _teleportTarget.Value;
+                if (p.IsTeleporting() || new Vector2(d.x, d.z).magnitude > 40f) return false;
+            }
             return p != null && Physics.Raycast(p.transform.position + Vector3.up * 3f, Vector3.down, 12f, LayerMask.GetMask("terrain", "Default", "static_solid"));
         }
 
@@ -218,7 +234,7 @@ namespace MoveIt.Testing.TestHooks
                 if (z == null) continue;
                 bool match = false;
                 if (what == "tree") match = v.GetComponent<TreeBase>() != null && v.GetComponent<Piece>() == null;
-                else if (what == "rock") match = v.GetComponent<MineRock5>() != null || v.GetComponent<MineRock>() != null;
+                else if (what == "rock") match = v.GetComponent<MineRock5>() != null || v.GetComponent<MineRock>() != null || (v.GetComponent<Destructible>() != null && v.GetComponent<Piece>() == null && v.name.IndexOf("rock", System.StringComparison.OrdinalIgnoreCase) >= 0);
                 else if (v.GetComponent<LocationProxy>() != null)
                 {
                     ZoneSystem.ZoneLocation zl = Features.Moves.Infrastructure.LocationMoverProbe.Of(z);
@@ -235,21 +251,98 @@ namespace MoveIt.Testing.TestHooks
             }
             if (best == null) return "none of '" + what + "' within " + radius + " m (locations seen: " + (seen.Length == 0 ? "<none>" : seen.Trim()) + ")";
             _picked = best.GetZDO().m_uid;
+            _pickedLevel = what == "tier2" ? 2 : what == "tier3" ? 3 : 1;
+            _pickedRadius = 0f;
             _pickedStart = best.transform.position;
             _pickedName = best.name.Replace("(Clone)", "").Trim();
             ModLog.Verbose($"ModTestHooks.Pick({what}): {_pickedName} at {_pickedStart:F1}, {bestD:F0} m away");
             return "picked " + _pickedName + " at " + _pickedStart.x.ToString("0.0", C) + "," + _pickedStart.y.ToString("0.0", C) + "," + _pickedStart.z.ToString("0.0", C);
         }
 
+        static int _pickedLevel = 3;
+        static float _pickedRadius;
+
+        /// How many world locations are loaded around the player right now (a test waits for the zones before it picks one).
+        [TestHook("MoveIt.locationsSeen")]
+        static int LocationsSeen()
+        {
+            int n = 0;
+            foreach (ZNetView v in Object.FindObjectsByType<ZNetView>(FindObjectsSortMode.None))
+                if (v != null && v.IsValid() && v.GetComponent<LocationProxy>() != null) n++;
+            return n;
+        }
+
+        /// Moves the picked object east by 2 x its exterior radius + `extra` m (at least 14 m), so the new spot does not overlap the old one. Returns "sent ..." or why not.
+        [TestHook("MoveIt.pickedMoveAway")]
+        static string PickedMoveAway(double extra = 12)
+        {
+            GameObject go = PickedObject();
+            if (go == null) return "nothing picked, or it is not loaded";
+            float dx = Mathf.Max(14f, 2f * _pickedRadius + (float)extra);
+            return SendOp(MoveOp.Move, go, _pickedLevel, new Vector3(dx, 0f, 0f), true) + " dx=" + dx.ToString("0", C);
+        }
+
+        /// "moved" once the picked object stands more than 1 m from where it was picked, else "waiting".
+        [TestHook("MoveIt.pickedMoved")]
+        static string PickedMoved()
+        {
+            GameObject go = PickedObject();
+            return go != null && Vector3.Distance(go.transform.position, _pickedStart) > 1f ? "moved" : "waiting";
+        }
+
+        /// Picks the nearest world location whose prefab name starts with `name` within `radius` of the player (any tier, dungeons included so the refusal can be seen). Returns "picked NAME (tier, needs level N) at x,y,z" or why none.
+        [TestHook("MoveIt.pickLocation")]
+        static string PickLocation(string name, double radius = 150)
+        {
+            Player p = Player.m_localPlayer;
+            if (p == null) return "no player";
+            ZNetView best = null;
+            float bestD = (float)radius;
+            string seen = "";
+            foreach (ZNetView v in Object.FindObjectsByType<ZNetView>(FindObjectsSortMode.None))
+            {
+                ZDO z = v != null && v.IsValid() && v.GetComponent<LocationProxy>() != null ? v.GetZDO() : null;
+                if (z == null) continue;
+                ZoneSystem.ZoneLocation zl = Features.Moves.Infrastructure.LocationMoverProbe.Of(z);
+                string n = zl != null ? zl.m_prefabName : "?";
+                seen += n + " ";
+                if (!n.StartsWith(name, System.StringComparison.OrdinalIgnoreCase)) continue;
+                float d = Vector3.Distance(v.transform.position, p.transform.position);
+                if (d < bestD) { bestD = d; best = v; }
+            }
+            string wanted = "";
+            if (best == null)
+            {
+                // the given position holds another location than the one named (the list is approximate): take the nearest of any name within 60 m and say so
+                bestD = 60f;
+                foreach (ZNetView v in Object.FindObjectsByType<ZNetView>(FindObjectsSortMode.None))
+                {
+                    if (v == null || !v.IsValid() || v.GetComponent<LocationProxy>() == null) continue;
+                    float d = Vector3.Distance(v.transform.position, p.transform.position);
+                    if (d < bestD) { bestD = d; best = v; }
+                }
+                if (best == null) return "no '" + name + "' within " + radius + " m (locations seen: " + (seen.Length == 0 ? "<none>" : seen.Trim()) + ")";
+                wanted = " [wanted " + name + ", nearest was another location, seen: " + seen.Trim() + "]";
+            }
+            ZoneSystem.ZoneLocation loc = Features.Moves.Infrastructure.LocationMoverProbe.Of(best.GetZDO());
+            Features.Moves.Domain.LocationTier tier = Features.Moves.Domain.LocationTiers.Of(loc.m_prefabName);
+            _pickedLevel = loc.m_interiorRadius > 0f ? 3 : Features.Moves.Domain.ToolLevelRules.RequiredLevel(Features.Moves.Domain.MoveKind.Location, tier);
+            _picked = best.GetZDO().m_uid;
+            _pickedStart = best.transform.position;
+            _pickedName = loc.m_prefabName;
+            _pickedRadius = loc.m_exteriorRadius;
+            return "picked " + loc.m_prefabName + " (" + tier + ", needs level " + _pickedLevel + ") at " + _pickedStart.x.ToString("0.0", C) + "," + _pickedStart.y.ToString("0.0", C) + "," + _pickedStart.z.ToString("0.0", C) + wanted;
+        }
+
         static GameObject PickedObject() { return ZNetScene.instance == null || _picked == ZDOID.None ? null : ZNetScene.instance.FindInstance(_picked); }
 
         /// Moves the picked object by (dx, dz) through the real client path with the given tool level and Level Ground flag. Returns "sent" or why not.
         [TestHook("MoveIt.pickedMove")]
-        static string PickedMove(double dx, double dz, int level = 3, bool ground = true)
+        static string PickedMove(double dx, double dz, int level = 0, bool ground = true)
         {
             GameObject go = PickedObject();
             if (go == null) return "nothing picked, or it is not loaded";
-            return SendOp(MoveOp.Move, go, level, new Vector3((float)dx, 0f, (float)dz), ground);
+            return SendOp(MoveOp.Move, go, level == 0 ? _pickedLevel : level, new Vector3((float)dx, 0f, (float)dz), ground);
         }
 
         /// How far the picked object is from where it was picked, "dx,dz" with one decimal.
@@ -285,6 +378,7 @@ namespace MoveIt.Testing.TestHooks
             GameObject go = PickedObject();
             if (go == null) return "nothing picked, or it is not loaded";
             Vector3 c = atOld ? _pickedStart : go.transform.position;
+            if (half <= 0) half = Mathf.Clamp(Mathf.CeilToInt(_pickedRadius + 4f), 8, 60);
             int mask = LayerMask.GetMask("terrain", "Default", "static_solid", "piece", "Default_small");
             int holes = 0, points = 0;
             for (int x = -half; x <= half; x += 2)
@@ -314,7 +408,7 @@ namespace MoveIt.Testing.TestHooks
                 Vector3 d = v.transform.position - c;
                 if (new Vector2(d.x, d.z).magnitude <= radius) plants++;
             }
-            return "natural=" + (System.Math.Round(natural, 1) + 0d).ToString("0.0", C) + " plants=" + plants;
+            return "natural=" + (System.Math.Round(natural, 1) + 0d).ToString("0.0", C) + " plants=" + plants + (System.Math.Abs(natural) <= 0.5f ? " within=yes" : " within=no");
         }
         /// The ground ops of the mod are made and registered (ObjectDB knows the level / paint ops by name).
         [TestHook("MoveIt.groundOps")]
