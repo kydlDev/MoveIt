@@ -8,8 +8,7 @@ namespace MoveIt.Features.Moves.Infrastructure
 {
     /// <summary>
     /// The Moves feature (Architecture.md, D-023): the server-authoritative move of a selected object, with undo / reset per object (D-024).
-    /// T-006 step (a) only brings the pure rules (Features/Moves/Domain); this adapter is the place where step (b) registers the move request RPC,
-    /// the server pipeline and the "Moved" broadcast. Gate: Enable Mod.
+    /// Start registers the move messages (MoveNetwork, through KydlCore KyRpc); the decision is MovePipeline. Gate: Enable Mod.
     /// </summary>
     internal sealed class MovesFeature : IFeature
     {
@@ -27,8 +26,9 @@ namespace MoveIt.Features.Moves.Infrastructure
 
         public bool Start()
         {
+            bool registered = MoveNetwork.Register();
             _started = true;
-            ModLog.State("moves feature", "stopped", "started", "rules only so far (T-006 step a); no RPC registered yet");
+            ModLog.State("moves feature", "stopped", "started", "network messages registered=" + registered + " (T-006 slice: player-built pieces)");
             return _started;
         }
 
