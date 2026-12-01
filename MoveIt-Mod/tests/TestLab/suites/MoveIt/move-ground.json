@@ -1,0 +1,34 @@
+{
+  "name": "move-ground",
+  "description": "Move with Level Ground on: the new spot is levelled 4 m past the object on every side and the old spot gets its natural height and plants back (D-008, user 2026-12-01). Measured by height and plant count, shown by screenshots.",
+  "timeout": 150,
+  "steps": [
+    { "do": "hook", "name": "MoveIt.arena", "contains": "arena at", "label": "start on the arena spot" },
+    { "do": "hook", "name": "MoveIt.groundOps", "contains": "registered=True", "label": "the ground ops are made and registered" },
+    { "do": "spawn", "prefab": "wood_floor", "dz": 3, "owner": "me", "as": "floor" },
+    { "do": "hook", "name": "MoveIt.heightDelta", "args": { "target": "floor" }, "expect": "0.0", "label": "the arena ground is level with the floor" },
+    { "do": "hook", "name": "MoveIt.dig", "args": { "target": "floor", "dx": 0, "dz": 0, "dy": -1.5 }, "expect": "levelled", "label": "a 1.5 m pit at the old spot (stands for a location's flattened ground)" },
+    { "do": "hook", "name": "MoveIt.dig", "args": { "target": "floor", "dx": 24, "dz": 0, "dy": -1.5 }, "expect": "levelled", "label": "a 1.5 m pit at the new spot" },
+    { "do": "wait", "until": { "check": "hook", "name": "MoveIt.heightDelta", "args": { "target": "floor", "dx": 24, "dz": 0 }, "expect": "-1.5" }, "timeout": 10 },
+    { "do": "hook", "name": "MoveIt.heightDelta", "args": { "target": "floor", "dx": 0, "dz": 0 }, "expect": "-1.5", "label": "the old spot is a pit too" },
+    { "do": "hook", "name": "MoveIt.look", "args": { "target": "floor", "dx": 12, "dz": 0, "back": 30, "height": 14 }, "contains": "looking at", "label": "view both pits" },
+    { "do": "wait", "seconds": 2 },
+    { "do": "invoke", "method": "Kydl.GameProbe.ProbeApi.Screenshot", "label": "BEFORE: two pits" },
+    { "do": "hook", "name": "MoveIt.move", "args": { "target": "floor", "dx": 24, "ground": true }, "expect": "sent", "label": "move 24 m with Level Ground on" },
+    { "do": "wait", "until": { "check": "hook", "name": "MoveIt.heightDelta", "args": { "target": "floor", "dx": 0, "dz": 0 }, "expect": "0.0" }, "timeout": 15 },
+    { "do": "hook", "name": "MoveIt.heightDelta", "args": { "target": "floor", "dx": 5, "dz": 0 }, "expect": "0.0", "label": "5 m past the floor is levelled (the floor is 2 m wide: 4 m margin + its half diagonal)" },
+    { "do": "hook", "name": "MoveIt.heightDelta", "args": { "target": "floor", "dx": 0, "dz": -5 }, "expect": "0.0", "label": "5 m behind the floor is levelled" },
+    { "do": "hook", "name": "MoveIt.heightDelta", "args": { "target": "floor", "dx": 8, "dz": 0 }, "expect": "-1.5", "label": "8 m past the floor is outside the square: still the pit" },
+    { "do": "hook", "name": "MoveIt.heightDelta", "args": { "target": "floor", "dx": -24, "dz": 0 }, "expect": "0.0", "label": "the old spot has its natural height back (level with the flat world)" },
+    { "do": "wait", "seconds": 3 },
+    { "do": "wait", "until": { "check": "hook", "name": "MoveIt.plantsNear", "args": { "target": "floor", "dx": -24, "dz": 0, "radius": 9 }, "min": 1 }, "timeout": 10 },
+    { "do": "hook", "name": "MoveIt.look", "args": { "target": "floor", "dx": -12, "dz": 0, "back": 30, "height": 14 }, "contains": "looking at", "label": "view both spots" },
+    { "do": "wait", "seconds": 3 },
+    { "do": "invoke", "method": "Kydl.GameProbe.ProbeApi.Screenshot", "label": "AFTER: old spot restored, new spot levelled" },
+    { "do": "cleanArena" }
+  ],
+  "asserts": [
+    { "check": "hook", "name": "kc.errorsThisTest", "expect": "errors 0" },
+    { "check": "noErrors", "source": "MoveIt" }
+  ]
+}

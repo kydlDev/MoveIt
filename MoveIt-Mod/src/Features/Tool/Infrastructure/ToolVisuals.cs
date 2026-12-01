@@ -57,6 +57,13 @@ namespace MoveIt.Features.Tool.Infrastructure
             if (_ghostMaterial != null) _ghostMaterial.color = verdict == PlacementVerdict.Ok ? Green : Red;
         }
 
+        /// <summary>Moves the red dashed box to the original spot the server reported.</summary>
+        internal void SetOriginal(Pose original)
+        {
+            if (RuleLog.IsOn()) ModLog.Verbose($"ToolVisuals.SetOriginal(original={original}, outline={_outline != null})");
+            if (_outline != null) _outline.transform.SetPositionAndRotation(PoseConvert.Position(original), PoseConvert.Rotation(original));
+        }
+
         /// <summary>Removes the ghost (the outline stays while the object is selected).</summary>
         internal void HideGhost()
         {

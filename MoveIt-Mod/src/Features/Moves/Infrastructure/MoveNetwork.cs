@@ -1,6 +1,7 @@
 using System;
 using KydlCore.Common;
 using KydlCore.Core;
+using MoveIt.Core;
 using MoveIt.Features.Moves.Application;
 using MoveIt.Features.Moves.Domain;
 using UnityEngine;
@@ -23,24 +24,70 @@ namespace MoveIt.Features.Moves.Infrastructure
         /// <summary>The last result the server sent this client (test hooks and the tool's message read it).</summary>
         internal static string LastResult { get; private set; } = "<none>";
 
-        /// <summary>Registers the three messages with KydlCore (D-183). Expected outcome: true when all three are known.</summary>
+        internal const string OriginalQueryRpc = "MoveIt_OriginalQuery", OriginalReplyRpc = "MoveIt_OriginalReply";
+        static readonly System.Collections.Generic.Dictionary<ZDOID, Pose> OriginalReplies = new System.Collections.Generic.Dictionary<ZDOID, Pose>();
+
+        /// <summary>Registers the messages with KydlCore (D-183). Expected outcome: true when all are known.</summary>
         internal static bool Register()
         {
-            bool all = KyRpc.Register(RequestRpc, OnRequest) & KyRpc.Register(MovedRpc, OnMoved) & KyRpc.Register(ResultRpc, OnResult);
-            ModLog.Verbose($"MoveNetwork.Register: request / moved / result registered={all}");
+            bool all = KyRpc.Register(RequestRpc, OnRequest) & KyRpc.Register(MovedRpc, OnMoved) & KyRpc.Register(ResultRpc, OnResult)
+                       & KyRpc.Register(OriginalQueryRpc, OnOriginalQuery) & KyRpc.Register(OriginalReplyRpc, OnOriginalReply);
+            ModLog.Verbose($"MoveNetwork.Register: request / moved / result / original query / reply registered={all}");
             return all;
         }
 
+        /// <summary>Client: asks the server where this object stood before its first move (the server's history is the truth, not this client's memory).</summary>
+        internal static bool QueryOriginal(ZDOID target)
+        {
+            var pkg = new ZPackage();
+            pkg.Write(target);
+            bool sent = KyRpc.ToServer(OriginalQueryRpc, pkg);
+            ModLog.Verbose($"MoveNetwork.QueryOriginal(target={target}): sent={sent}");
+            return sent;
+        }
+
+        /// <summary>Client: the server's answer for this object, when it has come. Expected outcome: true with the original pose.</summary>
+        internal static bool TryOriginal(ZDOID target, out Pose original)
+        {
+            bool known = OriginalReplies.TryGetValue(target, out original);
+            if (RuleLog.IsOn()) ModLog.Every("MoveNetwork.TryOriginal", 2d, $"MoveNetwork.TryOriginal(target={target}): known={known}, original={original}");
+            return known;
+        }
+
+        /// <summary>Server: answers with the history's original pose, or the object's present pose when it was never moved.</summary>
+        static void OnOriginalQuery(long sender, ZPackage pkg)
+        {
+            ZDOID id = pkg.ReadZDOID();
+            ZDO zdo = ZDOMan.instance == null ? null : ZDOMan.instance.GetZDO(id);
+            if (zdo == null) { ModLog.Verbose($"MoveNetwork.OnOriginalQuery(from={sender}, id={id}): no such object"); return; }
+            ObjectHistory history = HistoryStore.Find(zdo.GetLong(KeyField, 0L));
+            Pose original = history != null ? history.Original : PoseConvert.From(zdo.GetPosition(), zdo.GetRotation());
+            var reply = new ZPackage();
+            reply.Write(id);
+            PoseConvert.Write(reply, original);
+            bool sent = KyRpc.ToPeer(sender, OriginalReplyRpc, reply);
+            ModLog.Verbose($"MoveNetwork.OnOriginalQuery(from={sender}, id={id}): original={original}, from history={history != null}, sent={sent}");
+        }
+
+        static void OnOriginalReply(long sender, ZPackage pkg)
+        {
+            ZDOID id = pkg.ReadZDOID();
+            Pose original = PoseConvert.Read(pkg);
+            OriginalReplies[id] = original;
+            ModLog.Verbose($"MoveNetwork.OnOriginalReply(from={sender}, id={id}): original={original}");
+        }
+
         /// <summary>Client side: asks the server to move / undo / reset the selected object. Expected outcome: true when the request was sent.</summary>
-        internal static bool Send(MoveOp op, ZDOID target, int toolLevel, Pose requested)
+        internal static bool Send(MoveOp op, ZDOID target, int toolLevel, Pose requested, bool levelGround = false)
         {
             var pkg = new ZPackage();
             pkg.Write((int)op);
             pkg.Write(target);
             pkg.Write(toolLevel);
             PoseConvert.Write(pkg, requested);
+            pkg.Write(levelGround);
             bool sent = KyRpc.ToServer(RequestRpc, pkg);
-            ModLog.Decision("move request", sent ? "sent" : "not sent", $"op={op}, target={target}, toolLevel={toolLevel}, requested={requested}");
+            ModLog.Decision("move request", sent ? "sent" : "not sent", $"op={op}, target={target}, toolLevel={toolLevel}, requested={requested}, level ground={levelGround}");
             return sent;
         }
 
@@ -51,14 +98,43 @@ namespace MoveIt.Features.Moves.Infrastructure
             ZDOID id = pkg.ReadZDOID();
             int level = pkg.ReadInt();
             Pose requested = PoseConvert.Read(pkg);
+            bool levelGround = pkg.ReadBool();
             OperationResponse<MovePlan> r = Decide(sender, op, id, level, requested, out ZDO zdo);
             if (r.IsSuccess)
             {
+                int half = FootprintHalfSide(zdo);
                 Apply(zdo, r.Value);
+                if (levelGround) DoGround(r.Value, half);
                 HistoryPersistence.MarkDirty();
             }
             Reply(sender, r);
             ModLog.Decision("move request", r.Status.ToString(), $"from={sender}, op={op}, target={id}, toolLevel={level}, requested={requested}, reason={r.Reason}");
+        }
+
+        /// <summary>Server: the half side of the ground square for this object: its footprint (collider box of the loaded copy, any turn) + 4 m.</summary>
+        static int FootprintHalfSide(ZDO zdo)
+        {
+            GameObject go = ZNetScene.instance == null ? null : ZNetScene.instance.FindInstance(zdo.m_uid);
+            Bounds box = new Bounds(PoseConvert.Position(PoseConvert.From(zdo.GetPosition(), zdo.GetRotation())), Vector3.zero);
+            bool any = false;
+            if (go != null)
+                foreach (Collider c in go.GetComponentsInChildren<Collider>())
+                {
+                    if (c.isTrigger) continue;
+                    if (!any) { box = c.bounds; any = true; } else box.Encapsulate(c.bounds);
+                }
+            int half = GroundRules.HalfSide(box.extents.x, box.extents.z);
+            ModLog.Verbose($"MoveNetwork.FootprintHalfSide({zdo.m_uid}): loaded={go != null}, colliders box={box.size}, returns {half}");
+            return half;
+        }
+
+        /// <summary>Server: level + natural ground at the new spot, natural ground + plants back at the old spot (D-008).</summary>
+        static void DoGround(MovePlan plan, int half)
+        {
+            Vector3 from = PoseConvert.Position(plan.From), to = PoseConvert.Position(plan.To);
+            bool restored = GroundOps.Restore(from, half);
+            bool levelled = GroundOps.Level(to, to.y, half);
+            ModLog.Verbose($"MoveNetwork.DoGround: old spot {from:F1} restored={restored}, new spot {to:F1} levelled={levelled}, half side={half}");
         }
 
         /// <summary>Reads the game into MoveFacts and runs the pipeline. Expected outcome: the pipeline's response (or a rejection when the object is gone).</summary>
@@ -149,6 +225,7 @@ namespace MoveIt.Features.Moves.Infrastructure
             bool ok = pkg.ReadBool();
             string reason = pkg.ReadString();
             LastResult = (ok ? "ok: " : "refused: ") + reason;
+            OriginalReplies.Clear();      // a move, undo or reset changes what the server would answer
             ModLog.Info($"MoveNetwork: move {LastResult}");
         }
     }

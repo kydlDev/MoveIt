@@ -27,6 +27,7 @@ namespace MoveIt.Features.Moves.Infrastructure
         public bool Start()
         {
             bool registered = MoveNetwork.Register();
+            GroundOps.Start();
             _started = true;
             ModLog.State("moves feature", "stopped", "started", "network messages registered=" + registered + " (T-006 slice: player-built pieces)");
             return _started;

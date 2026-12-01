@@ -13,13 +13,16 @@ namespace MoveIt.Features.Tool.Infrastructure
     /// <summary>
     /// The Move Tool in play (D-026): called every frame while the tool is the held item. Maps keys to <see cref="ToolAction"/>s, runs the pure
     /// <see cref="ToolSession"/>, aims at pieces, shows the ghost and sends the move / undo / reset through <see cref="MoveNetwork"/>.
-    /// Known gaps, tracked in PLAN: the level-ground choice is shown but not yet sent with the move; "blocked" spots are not detected yet.
+    /// The level-ground choice travels with the move (the server does the ground work); a spot with another solid object in it turns the ghost red; the
+    /// original spot is asked from the server's history.
     /// </summary>
     internal static class MoveToolController
     {
         static readonly ToolSession Session = new ToolSession(true);
         static readonly ToolVisuals Visuals = new ToolVisuals();
-        static readonly Dictionary<ZDOID, Pose> Originals = new Dictionary<ZDOID, Pose>();
+        static readonly Collider[] Hits = new Collider[32];
+        static Bounds _localBox;
+        static bool _originalFromServer;
         static GameObject _picked;
         static ZDOID _zdoid;
         static Pose _requested, _original;
@@ -78,7 +81,10 @@ namespace MoveIt.Features.Tool.Infrastructure
             _picked = piece.gameObject;
             _zdoid = zdo.m_uid;
             Pose now = PoseConvert.From(piece.transform.position, piece.transform.rotation);
-            if (!Originals.TryGetValue(_zdoid, out _original)) { _original = now; Originals[_zdoid] = now; }
+            _original = now;                   // until the server answers with the history's original (D-009)
+            _originalFromServer = false;
+            _localBox = LocalColliderBox(piece.gameObject);
+            MoveNetwork.QueryOriginal(_zdoid);
             _requested = now;
             Do(player, ToolAction.Pick);
         }
@@ -119,7 +125,7 @@ namespace MoveIt.Features.Tool.Infrastructure
         static void SendAndReport(Player player, MoveOp op)
         {
             int level = ToolLevel(player);
-            bool sent = MoveNetwork.Send(op, _zdoid, level, _requested);
+            bool sent = MoveNetwork.Send(op, _zdoid, level, _requested, Session.LevelGround);
             ModLog.Verbose("MoveToolController: " + op + " sent=" + sent + " level=" + level + " last result=" + MoveNetwork.LastResult);
             Say(player, sent ? op + " sent" : op + " not sent: " + MoveNetwork.LastResult);
         }
@@ -136,10 +142,59 @@ namespace MoveIt.Features.Tool.Infrastructure
             if (RuleLog.IsOn()) ModLog.Every("MoveToolController.UpdateGhost", 2d, $"MoveToolController.UpdateGhost(player={player})");
             if (Session.Phase == ToolPhase.Following && TryAimPoint(out Vector3 point))
                 _requested = _requested.WithPosition(point.x, point.y, point.z);
+            if (!_originalFromServer && MoveNetwork.TryOriginal(_zdoid, out Pose fromServer))
+            {
+                _original = fromServer;
+                _originalFromServer = true;
+                Visuals.SetOriginal(fromServer);
+            }
             bool hasTarget = _picked != null;
             float dist = Vector3.Distance(player.transform.position, PoseConvert.Position(_requested));
-            PlacementVerdict verdict = PlacementRules.Check(new PlacementFacts(true, hasTarget, _requested, dist, false), ModSettings.MaxReach.Value);
+            PlacementVerdict verdict = PlacementRules.Check(new PlacementFacts(true, hasTarget, _requested, dist, IsBlocked(_requested)), ModSettings.MaxReach.Value);
             Visuals.Show(_requested, verdict);
+        }
+
+        static int _blockMask;
+        static int BlockMask => _blockMask != 0 ? _blockMask : (_blockMask = LayerMask.GetMask("piece", "static_solid", "vehicle", "character"));
+
+        /// <summary>The picked object's collider box in its own space (centre + size), used to test a requested spot for overlaps.</summary>
+        static Bounds LocalColliderBox(GameObject go)
+        {
+            Collider[] cs = go.GetComponentsInChildren<Collider>();
+            bool first = true;
+            var box = new Bounds(Vector3.zero, Vector3.one);
+            foreach (Collider c in cs)
+            {
+                if (c.isTrigger) continue;
+                Bounds w = c.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 corner = w.center + Vector3.Scale(w.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    Vector3 local = go.transform.InverseTransformPoint(corner);
+                    if (first) { box = new Bounds(local, Vector3.zero); first = false; } else box.Encapsulate(local);
+                }
+            }
+            ModLog.Verbose($"MoveToolController.LocalColliderBox({go.name}): colliders={cs.Length}, box={box}");
+            return box;
+        }
+
+        /// <summary>True when another solid object stands in the requested spot (the ghost turns red). The picked object itself and the terrain do not count.</summary>
+        static bool IsBlocked(Pose requested)
+        {
+            if (_picked == null || _localBox.size == Vector3.zero) { if (RuleLog.IsOn()) ModLog.Every("MoveToolController.IsBlocked:none", 2d, $"MoveToolController.IsBlocked: no box (picked={_picked != null}) so not blocked"); return false; }
+            Quaternion rot = PoseConvert.Rotation(requested);
+            Vector3 centre = PoseConvert.Position(requested) + rot * _localBox.center;
+            Vector3 half = _localBox.extents - new Vector3(0.12f, 0.12f, 0.12f);      // touching neighbours (snapped walls) are not an overlap
+            if (half.x <= 0f || half.y <= 0f || half.z <= 0f) { if (RuleLog.IsOn()) ModLog.Every("MoveToolController.IsBlocked:thin", 2d, $"MoveToolController.IsBlocked: box too thin to test (half={half})"); return false; }
+            int n = Physics.OverlapBoxNonAlloc(centre, half, Hits, rot, BlockMask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                if (Hits[i] == null || Hits[i].transform.IsChildOf(_picked.transform)) continue;
+                if (RuleLog.IsOn()) ModLog.Every("MoveToolController.IsBlocked:hit", 2d, $"MoveToolController.IsBlocked: {Hits[i].name} stands in the spot (centre={centre})");
+                return true;
+            }
+            if (RuleLog.IsOn()) ModLog.Every("MoveToolController.IsBlocked:free", 2d, $"MoveToolController.IsBlocked: free (centre={centre}, overlaps={n})");
+            return false;
         }
 
         static int Mask => _mask != 0 ? _mask : (_mask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "piece_nonsolid", "terrain", "vehicle"));

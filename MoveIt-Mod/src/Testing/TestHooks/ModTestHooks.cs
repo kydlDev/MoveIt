@@ -50,18 +50,18 @@ namespace MoveIt.Testing.TestHooks
         /// Moves the tagged piece by (dx, dy, dz) metres through the REAL client path (MoveNetwork.Send -> server decision -> ZDO write -> Moved broadcast).
         /// Returns the request's outcome: "sent" or why it was not sent. The result of the server's decision is read with MoveIt.lastResult.
         [TestHook("MoveIt.move")]
-        static string Move(GameObject target, double dx = 0, double dy = 0, double dz = 0, int level = 3)
+        static string Move(GameObject target, double dx = 0, double dy = 0, double dz = 0, int level = 3, bool ground = false)
         {
-            return SendOp(MoveOp.Move, target, level, new Vector3((float)dx, (float)dy, (float)dz));
+            return SendOp(MoveOp.Move, target, level, new Vector3((float)dx, (float)dy, (float)dz), ground);
         }
 
         /// Undoes the tagged piece's last move (D-024). Returns "sent" or why not.
         [TestHook("MoveIt.undo")]
-        static string Undo(GameObject target, int level = 3) { return SendOp(MoveOp.Undo, target, level, Vector3.zero); }
+        static string Undo(GameObject target, int level = 3, bool ground = false) { return SendOp(MoveOp.Undo, target, level, Vector3.zero, ground); }
 
         /// Puts the tagged piece back at its original spot (D-009 / D-028). Returns "sent" or why not.
         [TestHook("MoveIt.reset")]
-        static string Reset(GameObject target, int level = 3) { return SendOp(MoveOp.Reset, target, level, Vector3.zero); }
+        static string Reset(GameObject target, int level = 3, bool ground = false) { return SendOp(MoveOp.Reset, target, level, Vector3.zero, ground); }
 
         /// The answer of the server to the last request ("<none>" before any).
         [TestHook("MoveIt.lastResult")]
@@ -99,6 +99,79 @@ namespace MoveIt.Testing.TestHooks
             return (d.x + 0f).ToString("0.0", c) + "," + (d.y + 0f).ToString("0.0", c) + "," + (d.z + 0f).ToString("0.0", c);
         }
 
+        /// The ground height of the world at x, z with one decimal (what the terrain is NOW, after any levelling).
+        [TestHook("MoveIt.groundHeight")]
+        static string GroundHeight(double x, double z)
+        {
+            if (ZoneSystem.instance == null) return "no world";
+            float h = ZoneSystem.instance.GetGroundHeight(new Vector3((float)x, 0f, (float)z));
+            ModLog.Verbose($"ModTestHooks.GroundHeight(x={x}, z={z}): {h}");
+            return h.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        /// How far the ground at (target + dx, target + dz) is above the target's own height, one decimal ("0.0" = the ground is level with the target, "-1.5" = a pit 1.5 m deep).
+        [TestHook("MoveIt.heightDelta")]
+        static string HeightDelta(GameObject target, double dx = 0, double dz = 0)
+        {
+            if (target == null || ZoneSystem.instance == null) return "no target or world";
+            Vector3 p = target.transform.position + new Vector3((float)dx, 0f, (float)dz);
+            float delta = ZoneSystem.instance.GetGroundHeight(p) - target.transform.position.y;
+            ModLog.Verbose($"ModTestHooks.HeightDelta(at={p:F1}): ground {ZoneSystem.instance.GetGroundHeight(p):F2}, target y {target.transform.position.y:F2}, delta {delta:F2}");
+            return (delta + 0f).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        /// Shapes the test ground: levels a square (half side `half`) around (target + dx, target + dz) to the target's height + dy, through the same terrain op the mod uses. Returns "levelled" or why not.
+        [TestHook("MoveIt.dig")]
+        static string Dig(GameObject target, double dx, double dz, double dy, int half = 9)
+        {
+            if (target == null) return "no target";
+            Vector3 p = target.transform.position + new Vector3((float)dx, 0f, (float)dz);
+            bool ok = GroundOps.Level(p, target.transform.position.y + (float)dy, half);
+            return ok ? "levelled" : "not levelled (ops not ready)";
+        }
+
+        /// How many plants / rocks (network objects that are not player pieces, characters or items) stand within `radius` of (target + dx, target + dz).
+        [TestHook("MoveIt.plantsNear")]
+        static int PlantsNear(GameObject target, double dx = 0, double dz = 0, double radius = 6)
+        {
+            if (target == null) return -1;
+            Vector3 c = target.transform.position + new Vector3((float)dx, 0f, (float)dz);
+            int n = 0;
+            foreach (ZNetView v in Object.FindObjectsByType<ZNetView>(FindObjectsSortMode.None))
+            {
+                if (v == null || !v.IsValid() || v.GetComponent<Piece>() != null || v.GetComponent<Character>() != null || v.GetComponent<ItemDrop>() != null) continue;
+                if (v.GetComponent<TreeBase>() == null && v.GetComponent<Destructible>() == null && v.GetComponent<Pickable>() == null && v.GetComponent<MineRock5>() == null && v.GetComponent<MineRock>() == null) continue;
+                Vector3 d = v.transform.position - c;
+                if (new Vector2(d.x, d.z).magnitude <= radius) n++;
+            }
+            ModLog.Verbose($"ModTestHooks.PlantsNear(centre={c:F1}, radius={radius}): {n}");
+            return n;
+        }
+
+        /// Puts the player on the ground `back` metres south of (target + dx, target + dz) and turns the view down at it from about `height` m up, for a screenshot. Returns "looking at x,y,z".
+        [TestHook("MoveIt.look")]
+        static string Look(GameObject target, double dx = 0, double dz = 0, double back = 12, double height = 8)
+        {
+            Player p = Player.m_localPlayer;
+            if (target == null || p == null) return "no target or player";
+            Vector3 at = target.transform.position + new Vector3((float)dx, 0f, (float)dz);
+            Vector3 from = at + new Vector3(0f, 0f, -(float)back);
+            from.y = ZoneSystem.instance.GetGroundHeight(from) + 0.5f;
+            Vector3 dir = (at + Vector3.up * 0.5f - (from + Vector3.up * (float)height)).normalized;
+            p.transform.position = from;
+            p.SetLookDir(dir, 0f);
+            ModLog.Verbose($"ModTestHooks.Look(at={at:F1}): player at {from:F1}, look dir {dir:F2}");
+            return "looking at " + at.x.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "," + at.y.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "," + at.z.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        /// The ground ops of the mod are made and registered (ObjectDB knows the level / paint ops by name).
+        [TestHook("MoveIt.groundOps")]
+        static string GroundOpsReady()
+        {
+            bool known = ObjectDB.instance != null && ObjectDB.instance.TryGetTerrainOp("MoveIt_Level_9", out TerrainOp op) && op != null;
+            return GroundOps.OpCount + " made, level 9 registered=" + known;
+        }
+
         /// The Move Tool item exists in the game (clone made, recipe registered).
         [TestHook("MoveIt.toolExists")]
         static bool ToolExists() { return MoveToolItem.Exists(); }
@@ -109,13 +182,13 @@ namespace MoveIt.Testing.TestHooks
             return target.name.Replace("(Clone)", "").Trim();
         }
 
-        static string SendOp(MoveOp op, GameObject target, int level, Vector3 offset)
+        static string SendOp(MoveOp op, GameObject target, int level, Vector3 offset, bool ground)
         {
             ZNetView view = target != null ? target.GetComponent<ZNetView>() : null;
             ZDO zdo = view != null ? view.GetZDO() : null;
             if (zdo == null) return "no network object on the target";
             Vector3 p = target.transform.position + offset;
-            bool sent = MoveNetwork.Send(op, zdo.m_uid, level, PoseConvert.From(p, target.transform.rotation));
+            bool sent = MoveNetwork.Send(op, zdo.m_uid, level, PoseConvert.From(p, target.transform.rotation), ground);
             return sent ? "sent" : "not sent: " + MoveNetwork.LastResult;
         }
     }
