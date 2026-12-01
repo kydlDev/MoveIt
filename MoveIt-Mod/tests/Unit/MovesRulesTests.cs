@@ -236,5 +236,28 @@ namespace MoveIt.Tests.Unit
                 Assert.That(Pose.At(float.PositiveInfinity, 0f, 0f).IsFinite, Is.False);
             }
         }
+
+        // ---- SupportRules (building support after a move) ----
+        [Test]
+        public void Support_PieceThatMoved_NeedsRefresh()
+        {
+            Assert.That(SupportRules.NeedsRefresh(Pose.At(0f, 0f, 0f), Pose.At(0f, 1f, 0f)), Is.True);
+        }
+
+        [Test]
+        public void Support_PieceThatStayed_NeedsNoRefresh()
+        {
+            Assert.That(SupportRules.NeedsRefresh(Pose.At(5f, 2f, 1f), Pose.At(5f, 2f, 1f)), Is.False);
+        }
+
+        [TestCase(0.5f, SupportRules.MinRadius)]
+        [TestCase(4f, 5f)]
+        [TestCase(100f, SupportRules.MaxRadius)]
+        [TestCase(-3f, SupportRules.MinRadius)]
+        [TestCase(float.NaN, SupportRules.MinRadius)]
+        public void Support_ScanRadius_IsExtentPlusMarginClamped(float extent, float expected)
+        {
+            Assert.That(SupportRules.ScanRadius(extent), Is.EqualTo(expected).Within(1e-4f));
+        }
     }
 }

@@ -118,8 +118,15 @@ namespace MoveIt.Features.Moves.Infrastructure
             ZDOID id = pkg.ReadZDOID();
             Pose pose = PoseConvert.Read(pkg);
             GameObject go = ZNetScene.instance == null ? null : ZNetScene.instance.FindInstance(id);
-            if (go != null) go.transform.SetPositionAndRotation(PoseConvert.Position(pose), PoseConvert.Rotation(pose));
-            ModLog.Verbose($"MoveNetwork.OnMoved(from={sender}, id={id}): pose {pose}, loaded here={go != null}");
+            int supportCleared = 0;
+            if (go != null)
+            {
+                Vector3 before = go.transform.position;
+                Pose beforePose = PoseConvert.From(before, go.transform.rotation);
+                go.transform.SetPositionAndRotation(PoseConvert.Position(pose), PoseConvert.Rotation(pose));
+                if (SupportRules.NeedsRefresh(beforePose, pose)) supportCleared = SupportRefresh.Refresh(go, before);
+            }
+            ModLog.Verbose($"MoveNetwork.OnMoved(from={sender}, id={id}): pose {pose}, loaded here={go != null}, support caches cleared={supportCleared}");
         }
 
         /// <summary>Server -> requester: the outcome in one line.</summary>
