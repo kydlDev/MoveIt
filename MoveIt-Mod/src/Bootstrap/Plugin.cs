@@ -18,7 +18,7 @@ namespace MoveIt.Bootstrap
     // HARD dependency on KydlCore (T-070): BepInEx loads KydlCore first and refuses to load this mod without it (or with an older one).
     // The version here = the KydlCore version in manifest.json (a test checks it). Raise both together when the mod needs a newer KydlCore.
     [BepInDependency(KydlCore.Bootstrap.Plugin.ModGuid, "1.2.0")]
-    // Network compatibility (exact version on every player) comes from KydlCore's ServerSync, see ModSync.cs; this mod does not use Jotunn.
+    // Network compatibility (exact version on every player) comes from KydlCore's ServerSync, see ModSync.cs.
     public class Plugin : BaseUnityPlugin
     {
         // ModGuid never changes after the first release. ModVersion = manifest.json version_number = newest CHANGELOG heading (tests check it).
