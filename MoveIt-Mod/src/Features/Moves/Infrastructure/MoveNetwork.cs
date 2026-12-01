@@ -52,7 +52,11 @@ namespace MoveIt.Features.Moves.Infrastructure
             int level = pkg.ReadInt();
             Pose requested = PoseConvert.Read(pkg);
             OperationResponse<MovePlan> r = Decide(sender, op, id, level, requested, out ZDO zdo);
-            if (r.IsSuccess) Apply(zdo, r.Value);
+            if (r.IsSuccess)
+            {
+                Apply(zdo, r.Value);
+                HistoryPersistence.MarkDirty();
+            }
             Reply(sender, r);
             ModLog.Decision("move request", r.Status.ToString(), $"from={sender}, op={op}, target={id}, toolLevel={level}, requested={requested}, reason={r.Reason}");
         }

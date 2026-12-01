@@ -26,7 +26,7 @@ namespace MoveIt.Features.Moves.Infrastructure
             int cleared = 0;
             if (ClearCache == null || SetupColliders == null)
             {
-                ModLog.Warn("SupportRefresh.Refresh: WearNTear.ClearCachedSupport / SetupColliders not found (game changed?) - support is NOT recalculated");
+                ModLog.Warn($"SupportRefresh.Refresh({moved.name}): ClearCachedSupport found={ClearCache != null}, SetupColliders found={SetupColliders != null} (game changed?) - support is NOT recalculated");
                 return 0;
             }
             WearNTear own = moved.GetComponent<WearNTear>();
@@ -49,6 +49,7 @@ namespace MoveIt.Features.Moves.Infrastructure
         {
             float extent = 0f;
             foreach (Collider c in piece.GetComponentsInChildren<Collider>(true)) extent = Mathf.Max(extent, c.bounds.extents.magnitude);
+            ModLog.Verbose($"SupportRefresh.MaxExtent({piece.name}): {extent}");
             return extent;
         }
 
@@ -63,6 +64,7 @@ namespace MoveIt.Features.Moves.Infrastructure
                 ClearCache.Invoke(neighbour, null);
                 cleared++;
             }
+            ModLog.Verbose($"SupportRefresh.ClearAround(centre={centre}, radius={radius}): {cleared} cleared of {count} hit(s)");
             return cleared;
         }
     }

@@ -237,6 +237,70 @@ namespace MoveIt.Tests.Unit
             }
         }
 
+        // ---- HistoryFile (T-006 c) ----
+        static ObjectHistory Moved(long key, params Pose[] steps)
+        {
+            var h = new ObjectHistory(key, Pose.At(1.5f, 2.25f, -3.125f));
+            h.Steps.AddRange(steps);
+            return h;
+        }
+
+        [Test]
+        public void HistoryFile_RoundTrip_KeepsKeyOriginalAndStepsInOrder()
+        {
+            var a = Moved(42L, Pose.At(1.5f, 2.25f, -3.125f), Pose.At(10.1f, 20.2f, 30.3f));
+            var b = Moved(-7L, Pose.At(0f, 0f, 0f));
+            var r = HistoryFile.Parse(HistoryFile.Serialize(new[] { a, b }));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(r.Status, Is.EqualTo(ResponseStatus.Success));
+                Assert.That(r.Value, Has.Count.EqualTo(2));
+                Assert.That(r.Value[0].Key, Is.EqualTo(42L));
+                Assert.That(r.Value[0].Original, Is.EqualTo(Pose.At(1.5f, 2.25f, -3.125f)));
+                Assert.That(r.Value[0].Steps, Is.EqualTo(a.Steps));
+                Assert.That(r.Value[1].Key, Is.EqualTo(-7L));
+            }
+        }
+
+        [Test]
+        public void HistoryFile_ObjectBackAtOriginal_IsNotWritten()
+        {
+            var text = HistoryFile.Serialize(new[] { Moved(5L) });
+            Assert.That(text.Trim(), Is.EqualTo(HistoryFile.Header));
+        }
+
+        [TestCase("")]
+        [TestCase("garbage")]
+        [TestCase("MoveIt-History 2\n")]
+        public void HistoryFile_WrongHeader_IsRejected(string text)
+        {
+            Assert.That(HistoryFile.Parse(text).Status, Is.EqualTo(ResponseStatus.Rejected));
+        }
+
+        [Test]
+        public void HistoryFile_BadLines_AreSkippedGoodOnesKept()
+        {
+            string good = HistoryFile.Serialize(new[] { Moved(9L, Pose.At(4f, 5f, 6f)) });
+            string text = good + "abc 1 2 3\n1 2 3 4 5 6 7 8 9 10 11 12 13 x\n0 1 2 3 0 0 0 1 1 2 3 0 0 0 1\n";
+            var r = HistoryFile.Parse(text);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(r.Status, Is.EqualTo(ResponseStatus.Success));
+                Assert.That(r.Value, Has.Count.EqualTo(1));
+                Assert.That(r.Value[0].Key, Is.EqualTo(9L));
+            }
+        }
+
+        [TestCase("My World", "My World")]
+        [TestCase("a/b\\c:d*e", "a_b_c_d_e")]
+        [TestCase("..", "world")]
+        [TestCase("", "world")]
+        [TestCase(null, "world")]
+        public void HistoryFile_FolderName_IsSafeForAnyWorldName(string world, string expected)
+        {
+            Assert.That(HistoryFile.FolderName(world), Is.EqualTo(expected));
+        }
+
         // ---- SupportRules (building support after a move) ----
         [Test]
         public void Support_PieceThatMoved_NeedsRefresh()
