@@ -7,7 +7,20 @@
   ],
   "configOverrides": [
     { "guid": "com.kydldev.MoveIt", "section": "General", "key": "Enable Mod", "value": "true" },
-    { "guid": "com.kydldev.MoveIt", "section": "DebugLog", "key": "Enable", "value": "true" }
+    { "guid": "com.kydldev.MoveIt", "section": "DebugLog", "key": "Enable", "value": "true" },
+    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Nudge Forward", "value": "UpArrow" },
+    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Nudge Back", "value": "DownArrow" },
+    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Nudge Left", "value": "LeftArrow" },
+    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Nudge Right", "value": "RightArrow" },
+    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Raise", "value": "PageUp" },
+    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Lower", "value": "PageDown" },
+    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Undo", "value": "Z" },
+    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Reset To Original", "value": "R" },
+    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Level Ground", "value": "G" },
+    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Level Ground By Default", "value": "true" },
+    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Nudge Step", "value": "0.25" },
+    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Rotate Step", "value": "15" },
+    { "guid": "com.kydldev.MoveIt", "section": "Move Tool", "key": "Maximum Reach", "value": "20" }
   ],
   "setup": { "timeOfDay": 0.5, "freezeTime": 1, "god": 1, "hideUnlockPopups": 1 },
   "resetBetweenTests": true,

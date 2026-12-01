@@ -3,6 +3,7 @@ using KydlCore.Common;
 using KydlCore.Features.Items.Contracts;
 using MoveIt.Bootstrap;
 using UnityEngine;
+using MoveIt.Core;
 
 namespace MoveIt.Features.Tool.Infrastructure
 {
@@ -27,7 +28,7 @@ namespace MoveIt.Features.Tool.Infrastructure
         internal static bool Start()
         {
             KyPrefabs.WhenVanillaAvailable(Add);
-            ModLog.Verbose("MoveToolItem: registered, waiting for the vanilla prefabs");
+            ModLog.Verbose("MoveToolItem: registered " + Id + ", waiting for the vanilla prefabs");
             return true;
         }
 
@@ -40,7 +41,7 @@ namespace MoveIt.Features.Tool.Infrastructure
 
         private static void Add()
         {
-            if (KyPrefabs.Get(PrefabName) != null) return;
+            if (KyPrefabs.Get(PrefabName) != null) { if (RuleLog.IsOn()) ModLog.Every("MoveToolItem.Add:44", 2d, "MoveToolItem.Add: nothing to add, " + PrefabName + " exists already (line 44)"); return; }
             GameObject prefab = KyPrefabs.Clone(PrefabName, VanillaBase);
             ItemDrop drop = prefab != null ? prefab.GetComponent<ItemDrop>() : null;
             if (drop == null) { ModLog.Error("MoveToolItem: could not clone '" + VanillaBase + "' (prefab " + (prefab != null) + ") - the Move Tool is NOT added"); return; }
@@ -70,20 +71,22 @@ namespace MoveIt.Features.Tool.Infrastructure
 
         private static KyRecipe Recipe()
         {
+            if (RuleLog.IsOn()) ModLog.Every("MoveToolItem.Recipe", 2d, $"MoveToolItem.Recipe(lines={Cost.Length}, perLevel={UpgradeAmountPerLevel})");
             var resources = new KyResource[Cost.Length];
             for (int i = 0; i < resources.Length; i++)
                 resources[i] = new KyResource(Cost[i].Key, Cost[i].Value) { AmountPerLevel = UpgradeAmountPerLevel, Recover = true };
-            return new KyRecipe { CraftingStation = "forge", MinStationLevel = 1, Amount = 1, Resources = resources };
+            { var returnedAt78 = new KyRecipe { CraftingStation = "forge", MinStationLevel = 1, Amount = 1, Resources = resources }; if (RuleLog.IsOn()) ModLog.Every("MoveToolItem.Recipe:78", 2d, $"MoveToolItem.Recipe: returns {returnedAt78} (line 78)"); return returnedAt78; }
         }
 
         private static PieceTable EmptyTable()
         {
+            if (RuleLog.IsOn()) ModLog.Every("MoveToolItem.EmptyTable", 2d, $"MoveToolItem.EmptyTable(for={Id})");
             var holder = new GameObject("MoveItEmptyPieceTable");
             holder.SetActive(false);
             Object.DontDestroyOnLoad(holder);
             PieceTable table = holder.AddComponent<PieceTable>();
             table.m_pieces = new List<GameObject>();
-            return table;
+            { var returnedAt89 = table; if (RuleLog.IsOn()) ModLog.Every("MoveToolItem.EmptyTable:89", 2d, $"MoveToolItem.EmptyTable: returns {returnedAt89} (line 89)"); return returnedAt89; }
         }
     }
 }

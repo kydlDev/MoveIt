@@ -10,6 +10,7 @@ namespace MoveIt.Features.Moves.Domain
     {
         internal PlacementFacts(bool allowed, bool hasTarget, Pose requested, float playerDistance, bool blocked)
         {
+            if (RuleLog.IsOn()) RuleLog.Every("PlacementFacts.PlacementFacts", 2d, $"PlacementFacts.PlacementFacts(allowed={allowed}, hasTarget={hasTarget}, requested={requested}, playerDistance={playerDistance}, blocked={blocked})");
             Allowed = allowed; HasTarget = hasTarget; Requested = requested; PlayerDistance = playerDistance; Blocked = blocked;
         }
 
