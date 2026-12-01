@@ -1,0 +1,3 @@
+How do I fine-tune the position?
+
+While a piece is picked up, press an arrow key (along the ground, relative to where you look) or Page Up / Page Down (height). The first nudge freezes the ghost where it is, so it no longer follows your aim; keep nudging, turn it with the mouse wheel, then place it with the left mouse button. Press the right mouse button once to let the ghost follow your aim again. The size of one nudge is the Nudge Step setting (metres), one wheel notch is the Rotate Step setting (degrees).

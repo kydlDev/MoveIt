@@ -1,0 +1,3 @@
+Which keys does the Move Tool use?
+
+While the tool is in your hand: left click picks up and places, right click cancels, the mouse wheel turns the piece, the arrow keys nudge it on the ground, Page Up and Page Down raise and lower it, Z undoes, R puts the piece back at its original spot and G switches the ground-levelling choice. The arrow keys, Page keys, Z, R and G can be changed in the [Move Tool] section of the config file.
