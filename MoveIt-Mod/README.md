@@ -1,9 +1,14 @@
 # MoveIt
 
-TBD - ask the user and update this line.
+Move things in your Valheim world: building pieces, trees, rocks, ores, world structures, whole locations, creatures and items. **In development - not released yet.**
 
-## Features
-- (fill in)
+## Features (planned for 1.0.0, not built yet)
+- Move tool with a ghost preview (like build mode) plus key nudges for fine positioning.
+- Moves player-built pieces, trees / rocks / ores, world-generated structures, whole locations (Fuling villages, Haldor / Hildir / Bog Witch camps) and creatures / items.
+- Per move: level the ground under the new spot or leave it as it is.
+- Undo step by step, or reset anything to its original spot; a red dashed outline shows the original spot while you move.
+- Map icons, pins and Vegvisir targets follow a moved location.
+- Single-player: you can move anything. Servers: admins only; every player sees and uses things in their new spot (mod required on server and every client).
 
 ## How to use
 - Requires **KydlCore** (installed automatically by the mod manager).

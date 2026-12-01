@@ -2,7 +2,7 @@
   "name": "MoveIt",
   "version_number": "1.0.0",
   "website_url": "",
-  "description": "TBD - ask the user and update this line.",
+  "description": "Move any building piece, tree, rock, ore, creature, item or whole location (Fuling villages, traders) with a ghost-preview tool or key nudges, with undo. Admins only on servers; everyone sees the new spot.",
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2202",
     "KydlDev-KydlCore-1.2.0"
