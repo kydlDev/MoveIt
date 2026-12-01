@@ -86,7 +86,7 @@ public class ArchitectureRulesTests
     [Test] public void BuiltDll_ReferencesOnlyGameUnityBepInExHarmonyKydlDev()
     {
         Assume.That(File.Exists(TestPaths.ModDll), "build the mod first: " + TestPaths.ModDll);
-        string[] allowed = { "mscorlib", "netstandard", "System", "UnityEngine", "Unity.", "assembly_", "BepInEx", "0Harmony", "Mono.", "KydlCore" };
+        string[] allowed = { "mscorlib", "netstandard", "System", "UnityEngine", "Unity.", "assembly_", "BepInEx", "0Harmony", "Mono.", "KydlCore", "SoftReferenceableAssets" };
         string workspace = Path.GetFullPath(Path.Combine(TestPaths.ProjectRoot, ".."));
         var refs = System.Reflection.Assembly.ReflectionOnlyLoadFrom(TestPaths.ModDll).GetReferencedAssemblies().Select(a => a.Name).ToList();
         bool KydlDevMod(string name) => Directory.GetDirectories(workspace).Any(d => Directory.GetDirectories(d, "*-Mod").Any(m => File.Exists(Path.Combine(m, "assets", name + ".dll"))));
