@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using KydlCore.Common;
 using KydlCore.Core;
 using MoveIt.Core;
@@ -99,11 +100,13 @@ namespace MoveIt.Features.Moves.Infrastructure
             int level = pkg.ReadInt();
             Pose requested = PoseConvert.Read(pkg);
             bool levelGround = pkg.ReadBool();
-            OperationResponse<MovePlan> r = Decide(sender, op, id, level, requested, out ZDO zdo);
+            OperationResponse<MovePlan> r = Decide(sender, op, id, level, requested, out ZDO zdo, out MoveKind kind);
             if (r.IsSuccess)
             {
-                int half = FootprintHalfSide(zdo);
+                List<ZNetView> parts = kind == MoveKind.Location ? LocationMover.Parts(zdo, LocationMover.ZoneLocationOf(zdo)?.m_exteriorRadius ?? 20f) : null;
+                int half = FootprintHalfSide(zdo, parts);
                 Apply(zdo, r.Value);
+                if (parts != null) LocationMover.MoveWith(zdo, r.Value, parts);
                 if (levelGround) DoGround(r.Value, half);
                 HistoryPersistence.MarkDirty();
             }
@@ -112,17 +115,21 @@ namespace MoveIt.Features.Moves.Infrastructure
         }
 
         /// <summary>Server: the half side of the ground square for this object: its footprint (collider box of the loaded copy, any turn) + 4 m.</summary>
-        static int FootprintHalfSide(ZDO zdo)
+        static int FootprintHalfSide(ZDO zdo, List<ZNetView> parts)
         {
             GameObject go = ZNetScene.instance == null ? null : ZNetScene.instance.FindInstance(zdo.m_uid);
-            Bounds box = new Bounds(PoseConvert.Position(PoseConvert.From(zdo.GetPosition(), zdo.GetRotation())), Vector3.zero);
-            bool any = false;
-            if (go != null)
-                foreach (Collider c in go.GetComponentsInChildren<Collider>())
-                {
-                    if (c.isTrigger) continue;
-                    if (!any) { box = c.bounds; any = true; } else box.Encapsulate(c.bounds);
-                }
+            Bounds box = new Bounds(zdo.GetPosition(), Vector3.zero);
+            if (parts != null) box = LocationMover.Footprint(go, parts, zdo.GetPosition());
+            else
+            {
+                bool any = false;
+                if (go != null)
+                    foreach (Collider c in go.GetComponentsInChildren<Collider>())
+                    {
+                        if (c.isTrigger) continue;
+                        if (!any) { box = c.bounds; any = true; } else box.Encapsulate(c.bounds);
+                    }
+            }
             int half = GroundRules.HalfSide(box.extents.x, box.extents.z);
             ModLog.Verbose($"MoveNetwork.FootprintHalfSide({zdo.m_uid}): loaded={go != null}, colliders box={box.size}, returns {half}");
             return half;
@@ -138,13 +145,16 @@ namespace MoveIt.Features.Moves.Infrastructure
         }
 
         /// <summary>Reads the game into MoveFacts and runs the pipeline. Expected outcome: the pipeline's response (or a rejection when the object is gone).</summary>
-        static OperationResponse<MovePlan> Decide(long sender, MoveOp op, ZDOID id, int level, Pose requested, out ZDO zdo)
+        static OperationResponse<MovePlan> Decide(long sender, MoveOp op, ZDOID id, int level, Pose requested, out ZDO zdo, out MoveKind kind)
         {
             zdo = ZDOMan.instance == null ? null : ZDOMan.instance.GetZDO(id);
             GameObject prefab = zdo == null || ZNetScene.instance == null ? null : ZNetScene.instance.GetPrefab(zdo.GetPrefab());
             OperationResponse<MovePlan> result;
+            kind = MoveKind.Piece;
+            LocationTier tier = LocationTier.Other;
+            bool entrance = false;
             if (zdo == null) result = OperationResponse<MovePlan>.Rejected("the object no longer exists");
-            else if (prefab == null || prefab.GetComponent<Piece>() == null) result = OperationResponse<MovePlan>.Rejected("only player-built pieces can be moved yet");
+            else if (prefab == null || !Classify(prefab, zdo, out kind, out tier, out entrance)) result = OperationResponse<MovePlan>.Rejected("this kind of object cannot be moved yet");
             else
             {
                 Pose current = PoseConvert.From(zdo.GetPosition(), zdo.GetRotation());
@@ -152,17 +162,36 @@ namespace MoveIt.Features.Moves.Infrastructure
                 ZNetPeer peer = ZNet.instance == null ? null : ZNet.instance.GetPeer(sender);
                 string host = peer == null || peer.m_socket == null ? null : peer.m_socket.GetHostName();
                 bool admin = host != null && ZNet.instance.IsAdmin(host);
-                bool entrance = prefab.GetComponentInChildren<Teleport>(true) != null;
                 bool interior = current.Y > DungeonInteriorHeight;
-                var facts = new MoveFacts(op, MoveKind.Piece, LocationTier.Other, level, hosts, admin, entrance, interior, current, requested);
+                var facts = new MoveFacts(op, kind, tier, level, hosts, admin, entrance, interior, current, requested);
                 ObjectHistory history = op == MoveOp.Move ? HistoryStore.GetOrStart(KeyOf(zdo), current) : HistoryStore.Find(KeyOf(zdo));
                 result = history == null ? OperationResponse<MovePlan>.Rejected(HistoryRules.NotMoved) : MovePipeline.Decide(facts, history);
-                ModLog.Verbose($"MoveNetwork.Decide: prefab={prefab.name}, host={(host ?? "<local>")}, facts=({facts})");
+                ModLog.Verbose($"MoveNetwork.Decide: prefab={prefab.name}, host={(host ?? "<local>")}, kind={kind}, tier={tier}, facts=({facts})");
             }
-            ModLog.Verbose($"MoveNetwork.Decide(sender={sender}, op={op}, id={id}): returns {result}");
+            ModLog.Verbose($"MoveNetwork.Decide(sender={sender}, op={op}, id={id}): kind {kind}, returns {result}");
             return result;
         }
 
+        /// <summary>What a network object is for the tool: a location proxy, a player's piece, or a tree / rock / pickable. Expected outcome: false for kinds not movable yet.</summary>
+        static bool Classify(GameObject prefab, ZDO zdo, out MoveKind kind, out LocationTier tier, out bool entrance)
+        {
+            tier = LocationTier.Other;
+            entrance = prefab.GetComponentInChildren<Teleport>(true) != null;
+            bool known = true;
+            if (LocationMover.IsProxy(prefab))
+            {
+                kind = MoveKind.Location;
+                ZoneSystem.ZoneLocation z = LocationMover.ZoneLocationOf(zdo);
+                tier = LocationTiers.Of(z != null ? z.m_prefabName : null);
+                entrance = entrance || (z != null && z.m_interiorRadius > 0f);      // a location with an interior is a dungeon entrance: never moved (D-020)
+            }
+            else if (prefab.GetComponent<Piece>() != null) kind = MoveKind.Piece;
+            else if (prefab.GetComponent<TreeBase>() != null || prefab.GetComponent<TreeLog>() != null || prefab.GetComponent<Pickable>() != null
+                     || prefab.GetComponent<Destructible>() != null || prefab.GetComponent<MineRock>() != null || prefab.GetComponent<MineRock5>() != null) kind = MoveKind.NetVegetation;
+            else { kind = MoveKind.Piece; known = false; }
+            ModLog.Verbose($"MoveNetwork.Classify({prefab.name}): kind={kind}, tier={tier}, entrance={entrance}, known={known}");
+            return known;
+        }
         /// <summary>MoveIt's own key of the object (made on the first move; ZDOIDs do not survive a world reload).</summary>
         static long KeyOf(ZDO zdo)
         {
@@ -182,14 +211,22 @@ namespace MoveIt.Features.Moves.Infrastructure
         /// <summary>Server: writes the new pose into the ZDO (owner first) and tells every client.</summary>
         static void Apply(ZDO zdo, MovePlan plan)
         {
+            bool told = Place(zdo, plan.To);
+            ModLog.State("object pose", plan.From.ToString(), plan.To.ToString(), $"{plan.Op} of {zdo.m_uid}, clients told={told}, undo steps left {plan.StepsLeft}");
+        }
+
+        /// <summary>Server: writes one object's pose into its ZDO (owner first) and tells every client. Expected outcome: true when the clients were told.</summary>
+        internal static bool Place(ZDO zdo, Pose to)
+        {
             zdo.SetOwner(ZDOMan.GetSessionID());
-            zdo.SetPosition(PoseConvert.Position(plan.To));
-            zdo.SetRotation(PoseConvert.Rotation(plan.To));
+            zdo.SetPosition(PoseConvert.Position(to));
+            zdo.SetRotation(PoseConvert.Rotation(to));
             var pkg = new ZPackage();
             pkg.Write(zdo.m_uid);
-            PoseConvert.Write(pkg, plan.To);
+            PoseConvert.Write(pkg, to);
             bool told = KyRpc.ToEverybody(MovedRpc, pkg);
-            ModLog.State("object pose", plan.From.ToString(), plan.To.ToString(), $"{plan.Op} of {zdo.m_uid}, clients told={told}, undo steps left {plan.StepsLeft}");
+            ModLog.Verbose($"MoveNetwork.Place({zdo.m_uid}): pose {to}, clients told={told}");
+            return told;
         }
 
         /// <summary>Every client (the server too): moves its loaded copy; an object not loaded here takes the pose from its ZDO when it loads.</summary>

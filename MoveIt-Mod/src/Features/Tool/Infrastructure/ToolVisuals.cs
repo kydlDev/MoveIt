@@ -31,17 +31,32 @@ namespace MoveIt.Features.Tool.Infrastructure
             GameObject prefab = zdo != null && ZNetScene.instance != null ? ZNetScene.instance.GetPrefab(zdo.GetPrefab()) : null;
             if (prefab == null) { ModLog.Warn("ToolVisuals.Begin: no prefab for " + (piece != null ? piece.name : "<null>") + " - no ghost"); return false; }
 
-            Bounds local = LocalBounds(prefab);
-            ZNetView.m_forceDisableInit = true;
-            try { _ghost = Object.Instantiate(prefab); } finally { ZNetView.m_forceDisableInit = false; }
-            _ghost.name = "MoveItGhost";
-            StripToVisual(_ghost);
+            bool isLocation = prefab.GetComponent<LocationProxy>() != null;
+            Bounds local = isLocation ? LocationBox(piece) : LocalBounds(prefab);
             _ghostMaterial = MakeMaterial(Green);
-            foreach (Renderer r in _ghost.GetComponentsInChildren<Renderer>())
+            if (isLocation)
             {
-                var mats = new Material[r.sharedMaterials.Length];
-                for (int i = 0; i < mats.Length; i++) mats[i] = _ghostMaterial;
-                r.sharedMaterials = mats;
+                // a location's own prefab is empty: the ghost is a see-through box of its footprint
+                _ghost = new GameObject("MoveItGhost");
+                GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Object.Destroy(cube.GetComponent<Collider>());
+                cube.transform.SetParent(_ghost.transform, false);
+                cube.transform.localPosition = local.center;
+                cube.transform.localScale = local.size;
+                cube.GetComponent<Renderer>().sharedMaterial = _ghostMaterial;
+            }
+            else
+            {
+                ZNetView.m_forceDisableInit = true;
+                try { _ghost = Object.Instantiate(prefab); } finally { ZNetView.m_forceDisableInit = false; }
+                _ghost.name = "MoveItGhost";
+                StripToVisual(_ghost);
+                foreach (Renderer r in _ghost.GetComponentsInChildren<Renderer>())
+                {
+                    var mats = new Material[r.sharedMaterials.Length];
+                    for (int i = 0; i < mats.Length; i++) mats[i] = _ghostMaterial;
+                    r.sharedMaterials = mats;
+                }
             }
             _outline = MakeOutline(local, PoseConvert.Position(original), PoseConvert.Rotation(original));
             ModLog.Verbose("ToolVisuals.Begin: ghost of " + prefab.name + ", box size " + local.size);
@@ -95,6 +110,16 @@ namespace MoveIt.Features.Tool.Infrastructure
             if (RuleLog.IsOn()) ModLog.Every("ToolVisuals.MakeMaterial", 2d, $"ToolVisuals.MakeMaterial(color={color})");
             Shader shader = Shader.Find("Sprites/Default") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Standard");
             { var returnedAt90 = new Material(shader) { color = color }; if (RuleLog.IsOn()) ModLog.Every("ToolVisuals.MakeMaterial:90", 2d, $"ToolVisuals.MakeMaterial: returns {returnedAt90} (line 90)"); return returnedAt90; }
+        }
+
+        /// <summary>The box of a location in its own space: its radius on the ground, 6 m high (the exact footprint is measured by the server for the ground work).</summary>
+        static Bounds LocationBox(GameObject proxy)
+        {
+            Location loc = proxy != null ? proxy.GetComponentInChildren<Location>() : null;
+            float r = loc != null ? loc.m_exteriorRadius : 12f;
+            var box = new Bounds(new Vector3(0f, 3f, 0f), new Vector3(2f * r, 6f, 2f * r));
+            ModLog.Verbose($"ToolVisuals.LocationBox: radius {r:F1} (location component found={loc != null})");
+            return box;
         }
 
         static Bounds LocalBounds(GameObject prefab)
