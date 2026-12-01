@@ -130,4 +130,10 @@ namespace MoveIt.Features.Moves.Infrastructure
             return true;
         }
     }
+
+    /// <summary>Test hooks ask which location a proxy is (no logic of their own).</summary>
+    internal static class LocationMoverProbe
+    {
+        internal static ZoneSystem.ZoneLocation Of(ZDO proxy) { ModLog.Verbose($"LocationMoverProbe.Of({proxy.m_uid})"); return LocationMover.ZoneLocationOf(proxy); }
+    }
 }
