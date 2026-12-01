@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    MoveIt mod. Everything shared by the user's mods (references from ..\Claude\ref, net48, no debug symbols,
+    the shared code Kydl.Core / Kydl.Common, copy of the DLL to assets\, embedded bundle, the QA targets) comes from Claude\shared\Kydl.Mod.props / .targets.
+    Add here only what is special about this mod (an extra reference: put the DLL into Claude\ref and add a line below).
+    Build: dotnet build "MoveIt-Mod\MoveIt.csproj" -c Release
+    QA:    dotnet msbuild "MoveIt-Mod\MoveIt.csproj" -t:UnitTests | IntegrationTests | TestLab | TestLabAll | Release
+  -->
+  <Import Project="..\..\Claude\shared\Kydl.Mod.props" />
+
+  <PropertyGroup>
+    <AssemblyName>MoveIt</AssemblyName>
+    <RootNamespace>MoveIt</RootNamespace>
+    <PackageId>MoveIt</PackageId>
+    <!-- AssetBundle built by the Unity project (Valheim > Build AssetBundles); embedded into the DLL when assets\moveit exists -->
+    <BundleName>moveit</BundleName>
+    <!-- KydlCore 1.2.0: no Jotunn (MIGRATION_PLAN part 0); Claude\shared\Kydl.Mod.props skips the Jotunn reference -->
+    <KydlNoJotunn>true</KydlNoJotunn>
+    <!-- every KydlDev mod requires KydlCore (T-070): the shared UI kit and the KY hub come from KydlCore.dll, nothing is compiled in twice.
+         Build KydlCore first (the reference is its assets folder, see KydlCoreDll in Kydl.Mod.props). -->
+    <!-- spec layout (MIGRATION_PLAN A8): the DLL goes to assets\ only, no build\ folder -->
+    <KydlBuildFolder>false</KydlBuildFolder>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- tests\ (NUnit + TestLab suites) and docs\ live inside this folder but are never part of the mod (spec 3: excluded from the release) -->
+    <Compile Remove="tests\**;docs\**;release\**" />
+    <None Remove="tests\**;docs\**;release\**" />
+    <EmbeddedResource Remove="tests\**;docs\**;release\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- the mod's menu views live in the Unity project (previewed there) and are compiled into the mod from there -->
+    <Compile Include="..\MoveIt-Unity\Assets\MoveIt_UI\Runtime\*.cs" Link="UiViews\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <Import Project="..\..\Claude\shared\Kydl.Mod.targets" />
+  <!-- quality runs only (KydlQuality=true, _agent\tools\test-quality.ps1): the unit tests see the internals of the mutated assembly; normal builds are unchanged -->
+  <ItemGroup Condition="'$(KydlQuality)' == 'true'">
+    <Compile Include="tests\QualityInternals.cs" />
+  </ItemGroup>
+</Project>

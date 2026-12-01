@@ -1,0 +1,8 @@
+{
+  "params": [],
+  "actions": [
+    { "do": "console", "command": "removedrops" },
+    { "do": "console", "command": "killall" }
+  ],
+  "asserts": []
+}

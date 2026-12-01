@@ -1,0 +1,36 @@
+{
+  "name": "startup-clean",
+  "description": "The mod's own InGameTests pass in a TestLab world and nothing logged an error",
+  "timeout": 60,
+  "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.arena",
+      "contains": "arena at",
+      "label": "start on the arena spot"
+    },
+    {
+      "do": "wait",
+      "seconds": 6
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.selftest",
+      "contains": "PASS",
+      "notContains": "FAIL",
+      "label": "InGameTests"
+    },
+    { "do": "cleanArena" }
+  ],
+  "asserts": [
+    { "check": "hook", "name": "kc.errorsThisTest", "expect": "errors 0" },
+    {
+      "check": "noErrors",
+      "source": "MoveIt"
+    },
+    {
+      "check": "noErrors",
+      "source": "KydlCore"
+    }
+  ]
+}

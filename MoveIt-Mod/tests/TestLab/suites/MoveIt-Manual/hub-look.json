@@ -1,0 +1,30 @@
+{
+  "name": "hub-look",
+  "description": "The mod's hub page looks right in the shared KydlCore theme (fonts, gold accents, nothing cut off) and F6 / Esc open and close it with real keys",
+  "manualOnly": true,
+  "timeout": 300,
+  "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.arena",
+      "contains": "arena at",
+      "label": "start on the arena spot"
+    },
+    {
+      "do": "checkpoint",
+      "message": "Press F6, pick MoveIt. Does the page use the shared look (dark panel, gold accents, readable text, nothing cut off)?"
+    },
+    {
+      "do": "checkpoint",
+      "message": "Press Esc. Is the hub closed and can you move / look around again (input released)?"
+    },
+    { "do": "cleanArena" }
+  ],
+  "asserts": [
+    { "check": "hook", "name": "kc.errorsThisTest", "expect": "errors 0" },
+    {
+      "check": "noErrors",
+      "source": "MoveIt"
+    }
+  ]
+}
