@@ -20,6 +20,9 @@ namespace MoveIt.Features.Moves.Infrastructure
     {
         static readonly MethodInfo SendIcons = AccessTools.Method(typeof(ZoneSystem), "SendLocationIcons");
 
+        /// <summary>Extra metres (beyond the location radius) within which a GuckSack still belongs to its InfestedTree.</summary>
+        const float GuckExtraReach = 10f;
+
         /// <summary>True when the prefab is a location's proxy (the object a player aims at to select a whole location).</summary>
         internal static bool IsProxy(GameObject prefab)
         {
@@ -50,7 +53,9 @@ namespace MoveIt.Features.Moves.Infrastructure
                 ZDO z = v != null && v.IsValid() ? v.GetZDO() : null;
                 if (z == null || z.m_uid == proxy.m_uid) continue;
                 Vector3 d = z.GetPosition() - centre;
-                if (new Vector2(d.x, d.z).magnitude > radius) continue;
+                // the green goo (GuckSack, GuckSack_small) hangs high up the big trunk of an InfestedTree, up to about 10 m further out than the location's own radius of 5 m (user 2026-12-02)
+                float reach = v.name.StartsWith("GuckSack") ? radius + GuckExtraReach : radius;
+                if (new Vector2(d.x, d.z).magnitude > reach) continue;
                 if (v.GetComponent<Piece>() != null && z.GetLong(ZDOVars.s_creator, 0L) != 0L) continue;      // a player's own building stays where it is
                 if (!IsLocationPart(v)) continue;
                 parts.Add(v);

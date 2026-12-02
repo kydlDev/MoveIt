@@ -1,0 +1,170 @@
+{
+  "name": "move-spot-family-mistlands_lighthouse",
+  "description": "Release gate, family Mistlands_Lighthouse (1 type(s) in the world): move Mistlands_Lighthouse1_new at 3274,5059 (mistlands) with Level Ground on - one of each family proves the family.",
+  "timeout": 130,
+  "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.arena",
+      "contains": "arena at",
+      "label": "start on the arena spot"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.teleport",
+      "args": {
+        "x": 3274,
+        "z": 5059
+      },
+      "contains": "teleporting",
+      "label": "go to Mistlands_Lighthouse1_new @ 3274,5059"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.worldReady",
+        "expect": "true"
+      },
+      "timeout": 60
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.locationNear",
+        "args": {
+          "name": "Mistlands_Lighthouse1_new",
+          "radius": 200
+        },
+        "expect": "true"
+      },
+      "timeout": 90
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickLocation",
+      "args": {
+        "name": "Mistlands_Lighthouse1_new",
+        "radius": 200
+      },
+      "contains": "picked Mistlands_Lighthouse1_new (",
+      "label": "find Mistlands_Lighthouse1_new @ 3274,5059"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 40,
+        "height": 25
+      },
+      "contains": "looking",
+      "label": "view the old spot"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "BEFORE Mistlands_Lighthouse1_new @ 3274,5059"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedMoveAway",
+      "contains": "sent",
+      "label": "move Mistlands_Lighthouse1_new @ 3274,5059 away with Level Ground on (tool level by tier)"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.pickedMoved",
+        "expect": "moved"
+      },
+      "timeout": 30
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": false,
+        "back": 40,
+        "height": 25
+      },
+      "contains": "looking",
+      "label": "go to the new spot (so its zone is loaded)"
+    },
+    {
+      "do": "wait",
+      "seconds": 8
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedHoles",
+      "args": {
+        "atOld": false,
+        "half": 0
+      },
+      "contains": "result 0 holes",
+      "label": "new spot of Mistlands_Lighthouse1_new @ 3274,5059: no void"
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER new spot Mistlands_Lighthouse1_new @ 3274,5059"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 40,
+        "height": 25
+      },
+      "contains": "looking",
+      "label": "go to the old spot"
+    },
+    {
+      "do": "wait",
+      "seconds": 8
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedGround",
+      "args": {
+        "atOld": true,
+        "dx": 0,
+        "dz": 0,
+        "radius": 10
+      },
+      "contains": "within=yes",
+      "label": "old spot of Mistlands_Lighthouse1_new @ 3274,5059: natural height back"
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER old spot Mistlands_Lighthouse1_new @ 3274,5059"
+    },
+    {
+      "do": "cleanArena"
+    }
+  ],
+  "asserts": [
+    {
+      "check": "hook",
+      "name": "kc.errorsThisTest",
+      "expect": "errors 0"
+    },
+    {
+      "check": "noErrors",
+      "source": "MoveIt"
+    }
+  ]
+}

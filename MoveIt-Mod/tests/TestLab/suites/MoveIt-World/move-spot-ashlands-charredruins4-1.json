@@ -1,0 +1,170 @@
+{
+  "name": "move-spot-ashlands-charredruins4-1",
+  "description": "Move CharredRuins4 at 2045,-9332 (ashlands, seed TestWorld) with Level Ground on: new spot has no void, old spot is natural ground again; screenshots.",
+  "timeout": 130,
+  "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.arena",
+      "contains": "arena at",
+      "label": "start on the arena spot"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.teleport",
+      "args": {
+        "x": 2045,
+        "z": -9332
+      },
+      "contains": "teleporting",
+      "label": "go to CharredRuins4 @ 2045,-9332"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.worldReady",
+        "expect": "true"
+      },
+      "timeout": 60
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.locationNear",
+        "args": {
+          "name": "CharredRuins4",
+          "radius": 200
+        },
+        "expect": "true"
+      },
+      "timeout": 90
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickLocation",
+      "args": {
+        "name": "CharredRuins4",
+        "radius": 200
+      },
+      "contains": "picked CharredRuins4 (",
+      "label": "find CharredRuins4 @ 2045,-9332"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 40,
+        "height": 25
+      },
+      "contains": "looking",
+      "label": "view the old spot"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "BEFORE CharredRuins4 @ 2045,-9332"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedMoveAway",
+      "contains": "sent",
+      "label": "move CharredRuins4 @ 2045,-9332 away with Level Ground on (tool level by tier)"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.pickedMoved",
+        "expect": "moved"
+      },
+      "timeout": 30
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": false,
+        "back": 40,
+        "height": 25
+      },
+      "contains": "looking",
+      "label": "go to the new spot (so its zone is loaded)"
+    },
+    {
+      "do": "wait",
+      "seconds": 8
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedHoles",
+      "args": {
+        "atOld": false,
+        "half": 0
+      },
+      "contains": "result 0 holes",
+      "label": "new spot of CharredRuins4 @ 2045,-9332: no void"
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER new spot CharredRuins4 @ 2045,-9332"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 40,
+        "height": 25
+      },
+      "contains": "looking",
+      "label": "go to the old spot"
+    },
+    {
+      "do": "wait",
+      "seconds": 8
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedGround",
+      "args": {
+        "atOld": true,
+        "dx": 0,
+        "dz": 0,
+        "radius": 10
+      },
+      "contains": "within=yes",
+      "label": "old spot of CharredRuins4 @ 2045,-9332: natural height back"
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER old spot CharredRuins4 @ 2045,-9332"
+    },
+    {
+      "do": "cleanArena"
+    }
+  ],
+  "asserts": [
+    {
+      "check": "hook",
+      "name": "kc.errorsThisTest",
+      "expect": "errors 0"
+    },
+    {
+      "check": "noErrors",
+      "source": "MoveIt"
+    }
+  ]
+}

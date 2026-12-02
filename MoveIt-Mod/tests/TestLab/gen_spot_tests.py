@@ -3,7 +3,7 @@
 One test per biome; per spot: teleport, wait for the world, pick the location by prefab name, move it away with Level Ground on,
 check the new spot has no void, the old spot is back to natural height, and take screenshots (first spot of each prefab only).
 Run:  python gen_spot_tests.py   (from this folder). Also rewrites the move-spot-* entries of suite.json."""
-import json, os, re
+import json, os, re, shutil
 
 SPOTS = {
     "meadows": [
@@ -27,14 +27,15 @@ SPOTS = {
         ("GDKing", [(2693, 2753), (1031, -1913)]),
     ],
     "swamp": [
-        ("SwampHut1", [(1396, -2247)]),
-        ("SwampHut3", [(1102, -2218), (1235, -2506)]),
-        ("SwampHut4", [(1256, -2248)]),
-        ("InfestedTree01", [(1173, -2247), (1532, -2256)]),
-        ("SwampWell1", [(1071, -2512)]),
-        ("ShipWreck01", [(1326, -2450)]),
-        ("ShipWreck03", [(2511, -4173)]),
-        ("ShipWreck02", [(4624, -3373), (-3725, -2932)]),
+        # positions from MapData_TestWorld locations.json, chosen on the highest instances: water level is 30, the old spots (height 29.3-29.7) stood in the water (user 2026-12-02)
+        ("SwampHut1", [(328, -5036), (-1609, 4174)]),
+        ("SwampHut3", [(-2295, 5), (-63, -4269)]),
+        ("SwampHut4", [(-3509, -2707), (4604, -3335)]),
+        ("InfestedTree01", [(3513, 884), (-4756, -1340), (-4121, 3307)]),
+        ("SwampWell1", [(-1350, -2632)]),
+        ("ShipWreck01", [(-2035, 1207)]),
+        ("ShipWreck03", [(2511, -4173), (-1592, 12)]),
+        ("ShipWreck02", [(7801, 751), (-3725, -2932)]),
         ("BogWitch_Camp", [(4862, -3325)]),   # one trader spot only (user 2026-12-01)
         ("Bonemass", [(2813, 4227), (-1720, -2628)]),
     ],
@@ -88,14 +89,43 @@ def step(d):
     return d
 
 
+# dungeon entrances and caves: the tool never moves them (ExclusionRules: "dungeons and dungeon entrances are never moved"); the test proves the refusal instead of a move.
+# The list comes from the refusals seen in world4-6 (2026-12-02); MoveIt.pickedIsDungeon asserts it from the game data, so a wrong entry fails loudly.
+ENTRANCES = {"morgenhole1", "morgenhole2", "morgenhole3", "bearcave", "bigrockclearing", "crypt2", "crypt3", "crypt4", "hildir_crypt", "hildir_cave",
+             "mountaincave02", "sunkencrypt4", "trollcave02", "ancientupgradestation", "mistlands_dvergrbossentrance1",
+             "mistlands_dvergrtownentrance1", "mistlands_dvergrtownentrance2"}
+
+
+def is_entrance(prefab):
+    return prefab.lower() in ENTRANCES
+
+
+def entrance_steps(prefab, x, z):
+    tag = "%s @ %d,%d" % (prefab, x, z)
+    return [
+        step({"do": "hook", "name": "MoveIt.teleport", "args": {"x": x, "z": z}, "contains": "teleporting", "label": "go to " + tag}),
+        step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.worldReady", "expect": "true"}, "timeout": 90}),
+        step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.locationNear", "args": {"name": prefab, "radius": 200}, "expect": "true"}, "timeout": 90}),
+        step({"do": "wait", "seconds": 3}),
+        step({"do": "hook", "name": "MoveIt.pickLocation", "args": {"name": prefab, "radius": 200}, "contains": "picked " + prefab + " (", "label": "find " + tag}),
+        step({"do": "hook", "name": "MoveIt.pickedIsDungeon", "contains": "is a dungeon entrance", "label": prefab + " is a dungeon entrance in the game data"}),
+        step({"do": "hook", "name": "MoveIt.pickedMoveAway", "contains": "sent", "label": "ask to move " + tag}),
+        step({"do": "wait", "seconds": 4}),
+        step({"do": "hook", "name": "MoveIt.lastResult", "contains": "dungeons and dungeon entrances are never moved", "label": "the server refuses " + tag}),
+        step({"do": "hook", "name": "MoveIt.pickedOffset", "expect": "0.0,0.0", "label": prefab + " did not move"}),
+    ]
+
+
 def spot_steps(prefab, x, z, shots):
+    if is_entrance(prefab):
+        return entrance_steps(prefab, x, z)
     tag = "%s @ %d,%d" % (prefab, x, z)
     s = [
         step({"do": "hook", "name": "MoveIt.teleport", "args": {"x": x, "z": z}, "contains": "teleporting", "label": "go to " + tag}),
         step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.worldReady", "expect": "true"}, "timeout": 60}),
-        step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.locationsSeen", "min": 1}, "timeout": 40}),
-        step({"do": "wait", "seconds": 5}),
-        step({"do": "hook", "name": "MoveIt.pickLocation", "args": {"name": prefab, "radius": 200}, "contains": "picked", "label": "find " + tag}),
+        step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.locationNear", "args": {"name": prefab, "radius": 200}, "expect": "true"}, "timeout": 90}),
+        step({"do": "wait", "seconds": 3}),
+        step({"do": "hook", "name": "MoveIt.pickLocation", "args": {"name": prefab, "radius": 200}, "contains": "picked " + prefab + " (", "label": "find " + tag}),
     ]
     if shots:
         s += [step({"do": "hook", "name": "MoveIt.pickedLook", "args": {"atOld": True, "back": 40, "height": 25}, "contains": "looking", "label": "view the old spot"}),
@@ -106,7 +136,7 @@ def spot_steps(prefab, x, z, shots):
         step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.pickedMoved", "expect": "moved"}, "timeout": 30}),
         step({"do": "hook", "name": "MoveIt.pickedLook", "args": {"atOld": False, "back": 40, "height": 25}, "contains": "looking", "label": "go to the new spot (so its zone is loaded)"}),
         step({"do": "wait", "seconds": 8}),
-        step({"do": "hook", "name": "MoveIt.pickedHoles", "args": {"atOld": False, "half": 0}, "contains": "0 holes", "label": "new spot of " + tag + ": no void"}),
+        step({"do": "hook", "name": "MoveIt.pickedHoles", "args": {"atOld": False, "half": 0}, "contains": "result 0 holes", "label": "new spot of " + tag + ": no void"}),
     ]
     if shots:
         s += [step({"do": "invoke", "method": "Kydl.GameProbe.ProbeApi.Screenshot", "label": "AFTER new spot " + tag})]
@@ -126,9 +156,9 @@ def diag_steps(prefab, x, z):
     return [
         step({"do": "hook", "name": "MoveIt.teleport", "args": {"x": x, "z": z}, "contains": "teleporting", "label": "go to " + tag}),
         step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.worldReady", "expect": "true"}, "timeout": 90}),
-        step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.locationsSeen", "min": 1}, "timeout": 40}),
-        step({"do": "wait", "seconds": 5}),
-        step({"do": "hook", "name": "MoveIt.pickLocation", "args": {"name": prefab, "radius": 200}, "contains": "picked", "label": "find " + tag}),
+        step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.locationNear", "args": {"name": prefab, "radius": 200}, "expect": "true"}, "timeout": 90}),
+        step({"do": "wait", "seconds": 3}),
+        step({"do": "hook", "name": "MoveIt.pickLocation", "args": {"name": prefab, "radius": 200}, "contains": "picked " + prefab + " (", "label": "find " + tag}),
         step({"do": "hook", "name": "MoveIt.pickedScan", "args": {"atOld": True}, "contains": "r0=", "label": "BEFORE profile of " + tag}),
         step({"do": "hook", "name": "MoveIt.pickedMoveAway", "contains": "sent", "label": "move " + tag}),
         step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.pickedMoved", "expect": "moved"}, "timeout": 30}),
@@ -156,7 +186,7 @@ def trees_rocks():
               step({"do": "hook", "name": "MoveIt.pickedMove", "args": {"dx": 20, "dz": 0, "level": 1, "ground": True}, "expect": "sent", "label": "move the " + what + " 20 m with Level Ground on"}),
               step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.pickedMoved", "expect": "moved"}, "timeout": 20}),
               step({"do": "wait", "seconds": 5}),
-              step({"do": "hook", "name": "MoveIt.pickedHoles", "args": {"atOld": False, "half": 8}, "contains": "0 holes", "label": "new spot: no void"}),
+              step({"do": "hook", "name": "MoveIt.pickedHoles", "args": {"atOld": False, "half": 8}, "contains": "result 0 holes", "label": "new spot: no void"}),
               step({"do": "hook", "name": "MoveIt.pickedGround", "args": {"atOld": True, "dx": 0, "dz": 0, "radius": 6}, "contains": "within=yes", "label": "old spot: natural height"}),
               step({"do": "hook", "name": "MoveIt.pickedLook", "args": {"atOld": True, "back": 15, "height": 8}, "contains": "looking"}),
               step({"do": "wait", "seconds": 2}),
@@ -178,12 +208,18 @@ def write_test(folder, name, desc, steps, spots):
 
 
 def main():
+    global SPOTS
+    try:
+        from spots_mapdata import SPOTS as MAP_SPOTS   # every location of the test world from the map generator data (make_spots_from_mapdata.py), the table above is the fallback
+        SPOTS = MAP_SPOTS
+    except ImportError:
+        print("no spots_mapdata.py: using the hand list")
     here = os.path.dirname(os.path.abspath(__file__))
     folder = os.path.join(here, "suites", "MoveIt")
     names = []
     write_test(folder, "move-spot-trees", "Move one random tree and one rock near (1047,-1848) with Level Ground on; old spot gets plants and natural ground back, new spot has no void (user 2026-12-01).", trees_rocks(), 2)
     names.append("move-spot-trees")
-    for prefab, x, z in (("SwampHut1", 1396, -2247), ("InfestedTree01", 1532, -2256), ("StoneTowerRuins", 144, -766)):
+    for prefab, x, z in (("SwampHut1", 328, -5036), ("InfestedTree01", 3513, 884), ("StoneTowerRuins", 144, -766)):
         name = "move-spot-diag-%s" % prefab.lower()
         write_test(folder, name, "Diagnosis: ground profile (height against the world generator, 0..30 m east) before / after the move of %s at %d,%d; never fails on the numbers." % (prefab, x, z), diag_steps(prefab, x, z), 1)
         names.append(name)
@@ -201,12 +237,80 @@ def main():
     with open(sj, encoding="utf-8") as f:
         raw = f.read()
     suite = json.loads(raw)
-    suite["tests"] = [t for t in suite["tests"] if not t.startswith("move-spot-")] + names
+    # a-warmup stays first: the lab closes the game when no results file exists 2 min after the start, and the file appears only when the first test ends
+    rest = [t for t in suite["tests"] if not t.startswith("move-spot-") and t != "a-warmup"]
+    suite["tests"] = ["a-warmup"] + rest + names
     with open(sj, "w", newline="\r\n", encoding="utf-8") as f:
         json.dump(suite, f, indent=2)
         f.write("\n")
     print("written", names)
 
 
+def family_of(prefab):
+    """Family of a location type: Ruin1 / Ruin2 / Ruin3 -> Ruin, StoneTowerRuins07_sunk -> StoneTowerRuins, Runestone_* -> Runestone (user 2026-12-02: the release gate moves one of each family)."""
+    if prefab.startswith("Runestone_"):
+        return "Runestone"
+    return re.sub(r"_?\d+(_.*)?$", "", prefab)
+
+
+def main_split():
+    """The whole world (every spot, once, as the initial proof) goes to suites/MoveIt-World; the release gate suite (suites/MoveIt) gets one test per family."""
+    global SPOTS
+    try:
+        from spots_mapdata import SPOTS as MAP_SPOTS
+        SPOTS = MAP_SPOTS
+    except ImportError:
+        print("no spots_mapdata.py: using the hand list")
+    here = os.path.dirname(os.path.abspath(__file__))
+    gate = os.path.join(here, "suites", "MoveIt")
+    world = os.path.join(here, "suites", "MoveIt-World")
+    os.makedirs(world, exist_ok=True)
+    for folder in (gate, world):
+        for old in os.listdir(folder):
+            if old.startswith("move-spot-") and old != "move-spot-trees.json":
+                os.remove(os.path.join(folder, old))
+    # every spot, grouped by family; the representative of a family is its first prefab (by name) with its first position
+    families = {}
+    world_names = []
+    for biome, prefabs in SPOTS.items():
+        for prefab, positions in prefabs:
+            for i, (x, z) in enumerate(positions):
+                name = "move-spot-%s-%s-%d" % (biome, prefab.lower(), i + 1)
+                write_test(world, name, "Move %s at %d,%d (%s, seed TestWorld) with Level Ground on: new spot has no void, old spot is natural ground again; screenshots." % (prefab, x, z, biome),
+                           spot_steps(prefab, x, z, True), 1)
+                world_names.append(name)
+            families.setdefault(family_of(prefab), []).append((prefab, biome, positions[0]))
+    for prefab, x, z in (("SwampHut1", 328, -5036), ("InfestedTree01", 3513, 884), ("StoneTowerRuins", 144, -766)):
+        name = "move-spot-diag-%s" % prefab.lower()
+        write_test(world, name, "Diagnosis: ground profile (height against the world generator, 0..30 m east) before / after the move of %s at %d,%d; never fails on the numbers." % (prefab, x, z), diag_steps(prefab, x, z), 1)
+        world_names.append(name)
+    family_names = []
+    for fam in sorted(families):
+        prefab, biome, (x, z) = sorted(families[fam], key=lambda f: (is_entrance(f[0]), f[0]))[0]
+        name = "move-spot-family-%s" % fam.lower()
+        write_test(gate, name, "Release gate, family %s (%d type(s) in the world): move %s at %d,%d (%s) with Level Ground on - one of each family proves the family." % (fam, len(families[fam]), prefab, x, z, biome),
+                   spot_steps(prefab, x, z, True), 1)
+        family_names.append(name)
+    gate_json = os.path.join(gate, "suite.json")
+    with open(gate_json, encoding="utf-8-sig") as f:   # the file may carry a BOM (a PowerShell edit adds one)
+        suite = json.loads(f.read())
+    rest = [t for t in suite["tests"] if not t.startswith("move-spot-") and t != "a-warmup"]
+    suite["tests"] = ["a-warmup"] + rest + ["move-spot-trees"] + family_names
+    with open(gate_json, "w", newline="\r\n", encoding="utf-8") as f:
+        json.dump(suite, f, indent=2)
+        f.write("\n")
+    world_suite = dict(suite)
+    world_suite["name"] = "MoveIt-World"
+    world_suite["description"] = "MoveIt: every location of the test world (seed TestWorld, 220 spots from the map generator data) moved once - the initial proof; the release gate suite (MoveIt) only moves one of each family"
+    world_suite["tests"] = ["a-warmup"] + world_names
+    with open(os.path.join(world, "suite.json"), "w", newline="\r\n", encoding="utf-8") as f:
+        json.dump(world_suite, f, indent=2)
+        f.write("\n")
+    shutil.copyfile(os.path.join(gate, "a-warmup.json"), os.path.join(world, "a-warmup.json"))
+    # the shared steps (cleanArena ...) live in a _functions folder of each suite
+    shutil.copytree(os.path.join(gate, "_functions"), os.path.join(world, "_functions"), dirs_exist_ok=True)
+    print("world tests", len(world_names), "gate family tests", len(family_names), sorted(families))
+
+
 if __name__ == "__main__":
-    main()
+    main_split()

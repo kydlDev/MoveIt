@@ -25,6 +25,13 @@ namespace MoveIt.Features.Moves.Infrastructure
         /// <summary>The last result the server sent this client (test hooks and the tool's message read it).</summary>
         internal static string LastResult { get; private set; } = "<none>";
 
+        /// <summary>Forgets the last result (a test picks a new object: a refusal of an earlier one must not be read as this one's).</summary>
+        internal static void ClearLastResult()
+        {
+            ModLog.Verbose($"MoveNetwork.ClearLastResult: was '{LastResult}'");
+            LastResult = "<none>";
+        }
+
         internal const string OriginalQueryRpc = "MoveIt_OriginalQuery", OriginalReplyRpc = "MoveIt_OriginalReply";
         static readonly System.Collections.Generic.Dictionary<ZDOID, Pose> OriginalReplies = new System.Collections.Generic.Dictionary<ZDOID, Pose>();
 
@@ -182,6 +189,7 @@ namespace MoveIt.Features.Moves.Infrastructure
             {
                 kind = MoveKind.Location;
                 ZoneSystem.ZoneLocation z = LocationMover.ZoneLocationOf(zdo);
+                if (z != null && z.m_prefabName == ExclusionRules.SpawnPrefab) kind = MoveKind.WorldSpawn;      // the spawn point is never moved
                 tier = LocationTiers.Of(z != null ? z.m_prefabName : null);
                 entrance = entrance || (z != null && z.m_interiorRadius > 0f);      // a location with an interior is a dungeon entrance: never moved (D-020)
             }

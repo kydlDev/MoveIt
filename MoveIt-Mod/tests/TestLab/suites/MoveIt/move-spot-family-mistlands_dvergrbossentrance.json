@@ -1,0 +1,101 @@
+{
+  "name": "move-spot-family-mistlands_dvergrbossentrance",
+  "description": "Release gate, family Mistlands_DvergrBossEntrance (1 type(s) in the world): move Mistlands_DvergrBossEntrance1 at 5824,-2880 (mistlands) with Level Ground on - one of each family proves the family.",
+  "timeout": 130,
+  "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.arena",
+      "contains": "arena at",
+      "label": "start on the arena spot"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.teleport",
+      "args": {
+        "x": 5824,
+        "z": -2880
+      },
+      "contains": "teleporting",
+      "label": "go to Mistlands_DvergrBossEntrance1 @ 5824,-2880"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.worldReady",
+        "expect": "true"
+      },
+      "timeout": 90
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.locationNear",
+        "args": {
+          "name": "Mistlands_DvergrBossEntrance1",
+          "radius": 200
+        },
+        "expect": "true"
+      },
+      "timeout": 90
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickLocation",
+      "args": {
+        "name": "Mistlands_DvergrBossEntrance1",
+        "radius": 200
+      },
+      "contains": "picked Mistlands_DvergrBossEntrance1 (",
+      "label": "find Mistlands_DvergrBossEntrance1 @ 5824,-2880"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedIsDungeon",
+      "contains": "is a dungeon entrance",
+      "label": "Mistlands_DvergrBossEntrance1 is a dungeon entrance in the game data"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedMoveAway",
+      "contains": "sent",
+      "label": "ask to move Mistlands_DvergrBossEntrance1 @ 5824,-2880"
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.lastResult",
+      "contains": "dungeons and dungeon entrances are never moved",
+      "label": "the server refuses Mistlands_DvergrBossEntrance1 @ 5824,-2880"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedOffset",
+      "expect": "0.0,0.0",
+      "label": "Mistlands_DvergrBossEntrance1 did not move"
+    },
+    {
+      "do": "cleanArena"
+    }
+  ],
+  "asserts": [
+    {
+      "check": "hook",
+      "name": "kc.errorsThisTest",
+      "expect": "errors 0"
+    },
+    {
+      "check": "noErrors",
+      "source": "MoveIt"
+    }
+  ]
+}

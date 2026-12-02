@@ -1,0 +1,170 @@
+{
+  "name": "move-spot-family-goblincamp",
+  "description": "Release gate, family GoblinCamp (2 type(s) in the world): move GoblinCamp2 at -3774,6974 (plains) with Level Ground on - one of each family proves the family.",
+  "timeout": 130,
+  "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.arena",
+      "contains": "arena at",
+      "label": "start on the arena spot"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.teleport",
+      "args": {
+        "x": -3774,
+        "z": 6974
+      },
+      "contains": "teleporting",
+      "label": "go to GoblinCamp2 @ -3774,6974"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.worldReady",
+        "expect": "true"
+      },
+      "timeout": 60
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.locationNear",
+        "args": {
+          "name": "GoblinCamp2",
+          "radius": 200
+        },
+        "expect": "true"
+      },
+      "timeout": 90
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickLocation",
+      "args": {
+        "name": "GoblinCamp2",
+        "radius": 200
+      },
+      "contains": "picked GoblinCamp2 (",
+      "label": "find GoblinCamp2 @ -3774,6974"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 40,
+        "height": 25
+      },
+      "contains": "looking",
+      "label": "view the old spot"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "BEFORE GoblinCamp2 @ -3774,6974"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedMoveAway",
+      "contains": "sent",
+      "label": "move GoblinCamp2 @ -3774,6974 away with Level Ground on (tool level by tier)"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.pickedMoved",
+        "expect": "moved"
+      },
+      "timeout": 30
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": false,
+        "back": 40,
+        "height": 25
+      },
+      "contains": "looking",
+      "label": "go to the new spot (so its zone is loaded)"
+    },
+    {
+      "do": "wait",
+      "seconds": 8
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedHoles",
+      "args": {
+        "atOld": false,
+        "half": 0
+      },
+      "contains": "result 0 holes",
+      "label": "new spot of GoblinCamp2 @ -3774,6974: no void"
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER new spot GoblinCamp2 @ -3774,6974"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 40,
+        "height": 25
+      },
+      "contains": "looking",
+      "label": "go to the old spot"
+    },
+    {
+      "do": "wait",
+      "seconds": 8
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedGround",
+      "args": {
+        "atOld": true,
+        "dx": 0,
+        "dz": 0,
+        "radius": 10
+      },
+      "contains": "within=yes",
+      "label": "old spot of GoblinCamp2 @ -3774,6974: natural height back"
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER old spot GoblinCamp2 @ -3774,6974"
+    },
+    {
+      "do": "cleanArena"
+    }
+  ],
+  "asserts": [
+    {
+      "check": "hook",
+      "name": "kc.errorsThisTest",
+      "expect": "errors 0"
+    },
+    {
+      "check": "noErrors",
+      "source": "MoveIt"
+    }
+  ]
+}

@@ -1,12 +1,12 @@
 {
   "name": "tool-manual",
   "description": "Not a check: puts the player on the arena spot holding a level 3 Move Tool with a floor piece in front and then waits 25 minutes, so Claude (computer use) or the user can try the real mouse / key path: aim, ghost, red/green, outline, nudge, wheel, G, Z, R. Run it alone: -Tests MoveIt/tool-manual.",
-  "timeout": 120,
+  "timeout": 1700,
   "steps": [
     { "do": "hook", "name": "MoveIt.arena", "contains": "arena at", "label": "start on the arena spot" },
     { "do": "spawn", "prefab": "wood_floor", "dz": 4, "owner": "me", "as": "floor" },
     { "do": "hook", "name": "MoveIt.holdTool", "args": { "level": 3 }, "contains": "holding", "label": "hold a level 3 Move Tool" },
-    { "do": "wait", "seconds": 3 },
+    { "do": "wait", "seconds": 1500 },
     { "do": "cleanArena" }
   ],
   "asserts": [

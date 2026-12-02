@@ -23,6 +23,17 @@ namespace MoveIt.Integrations.Harmony
         }
     }
 
+    /// <summary>Every player gets the hand component that grips the Move Tool with the index finger along the handle (it does nothing while another item is held).</summary>
+    [HarmonyPatch(typeof(Player), "Start")]
+    internal static class MoveToolHandPatch
+    {
+        static void Postfix(Player __instance)
+        {
+            if (RuleLog.IsOn()) ModLog.Every("MoveToolHandPatch.Postfix", 2d, $"MoveToolHandPatch.Postfix(__instance={__instance})");
+            MoveToolHand.AttachTo(__instance);
+        }
+    }
+
     /// <summary>Remembers whether the tool was in hand last frame, to clean up once when it leaves the hand.</summary>
     internal static class ToolHeld { internal static bool Was; }
 }

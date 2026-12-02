@@ -1,0 +1,110 @@
+﻿{
+    "name":  "visual-tool-in-hand",
+    "description":  "The Move Tool (Unity model, not the Hammer) in the right hand: one-handed grip, index finger along the handle, tool pointing straight ahead. Screenshots of the hand from the right side, the front and the top; the look is judged on the pictures.",
+    "timeout":  120,
+    "steps":  [
+                  {
+                      "do":  "hook",
+                      "name":  "MoveIt.arena",
+                      "contains":  "arena at",
+                      "label":  "start on the arena spot"
+                  },
+                  {
+                      "do":  "wait",
+                      "seconds":  3
+                  },
+                  {
+                      "do":  "hook",
+                      "name":  "MoveIt.holdTool",
+                      "args":  {
+                                   "level":  1
+                               },
+                      "contains":  "holding the Move Tool",
+                      "label":  "hold the Move Tool"
+                  },
+                  {
+                      "do":  "wait",
+                      "seconds":  3
+                  },
+                  {
+                      "do":  "hook",
+                      "name":  "MoveIt.sideCam",
+                      "args":  {
+                                   "from":  "right",
+                                   "distance":  1.4
+                               },
+                      "contains":  "side camera right",
+                      "label":  "camera at the right side of the hand"
+                  },
+                  {
+                      "do":  "wait",
+                      "seconds":  1
+                  },
+                  {
+                      "do":  "invoke",
+                      "method":  "Kydl.GameProbe.ProbeApi.Screenshot",
+                      "label":  "tool in hand, from the right"
+                  },
+                  {
+                      "do":  "hook",
+                      "name":  "MoveIt.sideCam",
+                      "args":  {
+                                   "from":  "front",
+                                   "distance":  1.6
+                               },
+                      "contains":  "side camera front",
+                      "label":  "camera in front of the hand"
+                  },
+                  {
+                      "do":  "wait",
+                      "seconds":  1
+                  },
+                  {
+                      "do":  "invoke",
+                      "method":  "Kydl.GameProbe.ProbeApi.Screenshot",
+                      "label":  "tool in hand, from the front"
+                  },
+                  {
+                      "do":  "hook",
+                      "name":  "MoveIt.sideCam",
+                      "args":  {
+                                   "from":  "top",
+                                   "distance":  1.6
+                               },
+                      "contains":  "side camera top",
+                      "label":  "camera above the hand"
+                  },
+                  {
+                      "do":  "wait",
+                      "seconds":  1
+                  },
+                  {
+                      "do":  "invoke",
+                      "method":  "Kydl.GameProbe.ProbeApi.Screenshot",
+                      "label":  "tool in hand, from above"
+                  },
+                  {
+                      "do":  "hook",
+                      "name":  "MoveIt.sideCam",
+                      "args":  {
+                                   "from":  "off"
+                               },
+                      "contains":  "off",
+                      "label":  "side camera off"
+                  },
+                  {
+                      "do":  "cleanArena"
+                  }
+              ],
+    "asserts":  [
+                    {
+                        "check":  "hook",
+                        "name":  "kc.errorsThisTest",
+                        "expect":  "errors 0"
+                    },
+                    {
+                        "check":  "noErrors",
+                        "source":  "MoveIt"
+                    }
+                ]
+}

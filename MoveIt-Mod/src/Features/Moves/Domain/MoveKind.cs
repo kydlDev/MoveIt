@@ -21,6 +21,8 @@ namespace MoveIt.Features.Moves.Domain
         Ship,
         /// <summary>A dungeon entrance or a part of a dungeon: never moved (D-020..D-022).</summary>
         DungeonEntrance,
+        /// <summary>The world's spawn point (the start temple at the centre of the world): never moved, the respawn and the first arrival depend on it.</summary>
+        WorldSpawn,
     }
 
     /// <summary>How big a world location is for the tool levels (D-014, D-025); which location is which tier is a list in the game adapter.</summary>

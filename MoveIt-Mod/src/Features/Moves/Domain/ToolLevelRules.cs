@@ -25,6 +25,7 @@ namespace MoveIt.Features.Moves.Domain
                 case MoveKind.Location:
                     level = tier == LocationTier.Small ? 1 : tier == LocationTier.TraderOrVillage ? 2 : 3; break;
                 case MoveKind.DungeonEntrance:
+                case MoveKind.WorldSpawn:
                     level = 0; break;
                 default:
                     level = 3; break;              // creatures, items, carts, ships

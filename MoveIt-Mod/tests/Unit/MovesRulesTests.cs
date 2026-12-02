@@ -80,6 +80,8 @@ namespace MoveIt.Tests.Unit
         [TestCase(MoveKind.Location, true, false, ExclusionRules.DungeonPart)]
         [TestCase(MoveKind.Piece, false, true, ExclusionRules.InInterior)]
         [TestCase(MoveKind.Location, true, true, ExclusionRules.DungeonPart)]   // the entrance reason wins
+        [TestCase(MoveKind.WorldSpawn, false, false, ExclusionRules.WorldSpawn)]   // the start temple at the centre of the world (user 2026-12-02)
+        [TestCase(MoveKind.WorldSpawn, true, true, ExclusionRules.WorldSpawn)]
         public void Exclusion_DungeonParts_AreRejected(MoveKind kind, bool entrance, bool interior, string reason)
         {
             var r = ExclusionRules.Decide(kind, entrance, interior);

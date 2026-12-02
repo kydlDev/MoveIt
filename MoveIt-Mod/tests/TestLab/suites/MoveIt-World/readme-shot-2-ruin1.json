@@ -1,0 +1,182 @@
+﻿{
+    "name":  "readme-shot-2-ruin1",
+    "description":  "README picture set 2 (ruin): the player holds the Move Tool and moves Ruin1; a screenshot before and after, from behind the player.",
+    "timeout":  170,
+    "steps":  [
+                  {
+                      "label":  "start on the arena spot",
+                      "contains":  "arena at",
+                      "name":  "MoveIt.arena",
+                      "do":  "hook"
+                  },
+                  {
+                      "args":  {
+                                   "z":  125,
+                                   "x":  -1019
+                               },
+                      "contains":  "teleporting",
+                      "name":  "MoveIt.teleport",
+                      "do":  "hook",
+                      "label":  "go to Ruin1 @ -1019,125"
+                  },
+                  {
+                      "until":  {
+                                    "name":  "MoveIt.worldReady",
+                                    "expect":  "true",
+                                    "check":  "hook"
+                                },
+                      "timeout":  60,
+                      "do":  "wait"
+                  },
+                  {
+                      "until":  {
+                                    "min":  1,
+                                    "name":  "MoveIt.locationsSeen",
+                                    "check":  "hook"
+                                },
+                      "timeout":  40,
+                      "do":  "wait"
+                  },
+                  {
+                      "do":  "wait",
+                      "seconds":  5
+                  },
+                  {
+                      "args":  {
+                                   "name":  "Ruin1",
+                                   "radius":  200
+                               },
+                      "contains":  "picked",
+                      "name":  "MoveIt.pickLocation",
+                      "do":  "hook",
+                      "label":  "find Ruin1 @ -1019,125"
+                  },
+                  {
+                      "args":  {
+                                   "level":  3
+                               },
+                      "contains":  "holding the Move Tool",
+                      "name":  "MoveIt.holdTool",
+                      "do":  "hook",
+                      "label":  "hold the Move Tool"
+                  },
+                  {
+                      "args":  {
+                                   "back":  22,
+                                   "atOld":  true,
+                                   "height":  3
+                               },
+                      "contains":  "looking",
+                      "name":  "MoveIt.pickedLook",
+                      "do":  "hook",
+                      "label":  "stand in front of the old spot"
+                  },
+                  {
+                      "do":  "wait",
+                      "seconds":  6
+                  },
+                  {
+                      "args":  {
+                                   "distance":  3.4,
+                                   "from":  "scene"
+                               },
+                      "contains":  "side camera scene",
+                      "name":  "MoveIt.sideCam",
+                      "do":  "hook",
+                      "label":  "camera behind the player"
+                  },
+                  {
+                      "do":  "wait",
+                      "seconds":  1
+                  },
+                  {
+                      "label":  "README BEFORE Ruin1 @ -1019,125 (tool in hand)",
+                      "method":  "Kydl.GameProbe.ProbeApi.Screenshot",
+                      "do":  "invoke"
+                  },
+                  {
+                      "args":  {
+                                   "extra":  14
+                               },
+                      "contains":  "sent",
+                      "name":  "MoveIt.pickedMoveAway",
+                      "do":  "hook",
+                      "label":  "move Ruin1 @ -1019,125"
+                  },
+                  {
+                      "until":  {
+                                    "name":  "MoveIt.pickedMoved",
+                                    "expect":  "moved",
+                                    "check":  "hook"
+                                },
+                      "timeout":  30,
+                      "do":  "wait"
+                  },
+                  {
+                      "args":  {
+                                   "from":  "off"
+                               },
+                      "contains":  "off",
+                      "name":  "MoveIt.sideCam",
+                      "do":  "hook",
+                      "label":  "camera off"
+                  },
+                  {
+                      "args":  {
+                                   "back":  22,
+                                   "atOld":  false,
+                                   "height":  3
+                               },
+                      "contains":  "looking",
+                      "name":  "MoveIt.pickedLook",
+                      "do":  "hook",
+                      "label":  "stand in front of the new spot"
+                  },
+                  {
+                      "do":  "wait",
+                      "seconds":  8
+                  },
+                  {
+                      "args":  {
+                                   "distance":  3.4,
+                                   "from":  "scene"
+                               },
+                      "contains":  "side camera scene",
+                      "name":  "MoveIt.sideCam",
+                      "do":  "hook",
+                      "label":  "camera behind the player"
+                  },
+                  {
+                      "do":  "wait",
+                      "seconds":  1
+                  },
+                  {
+                      "label":  "README AFTER Ruin1 @ -1019,125 (tool in hand)",
+                      "method":  "Kydl.GameProbe.ProbeApi.Screenshot",
+                      "do":  "invoke"
+                  },
+                  {
+                      "args":  {
+                                   "from":  "off"
+                               },
+                      "contains":  "off",
+                      "name":  "MoveIt.sideCam",
+                      "do":  "hook",
+                      "label":  "camera off"
+                  },
+                  {
+                      "do":  "cleanArena"
+                  }
+              ],
+    "asserts":  [
+                    {
+                        "name":  "kc.errorsThisTest",
+                        "expect":  "errors 0",
+                        "check":  "hook"
+                    },
+                    {
+                        "source":  "MoveIt",
+                        "check":  "noErrors"
+                    }
+                ]
+}

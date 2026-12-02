@@ -105,13 +105,20 @@ namespace MoveIt.Features.Tool.Infrastructure
             Shader gameShader = null;
             foreach (Renderer old in prefab.GetComponentsInChildren<Renderer>(true))
             {
-                if (gameShader == null && old.sharedMaterial != null) gameShader = old.sharedMaterial.shader;
+                // the Hammer's first renderer was a particle renderer (shader "Legacy Shaders/Particles/Alpha Blended", log 2026-12-02 03:38): the model came out transparent; only a mesh renderer's shader is taken
+                bool meshRenderer = old is MeshRenderer || old is SkinnedMeshRenderer;
+                if (gameShader == null && meshRenderer && old.sharedMaterial != null && !old.sharedMaterial.shader.name.StartsWith("Legacy Shaders/Particles")) gameShader = old.sharedMaterial.shader;
                 old.enabled = false;
             }
             GameObject visual = Object.Instantiate(model, attach);
             visual.name = "MoveItToolVisual";
             visual.transform.localPosition = Vector3.zero;
-            visual.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);       // the model points +Z, the held tool points up (+Y)
+            // The model: front beam (muzzle) = its +Z, top = its +Y, grip underneath. The hand's "attach" node (measured in game, MoveIt.toolAim, 2026-12-02):
+            // with the pistol-hold arm pose of MoveToolHand (upper arm down, forearm forward, knuckle line vertical) the node's axes are tilted; Euler(50.3, 71.6, 59.8) is the measured
+            // correction for that pose (MoveIt.toolAim "wantedLocal"). The earlier Euler(-90,0,0) put the beam on +Y,
+            // i.e. sideways to the player's right (user: "its front beam should be directed forward"). This rotation puts the beam on +Z (where the player looks)
+            // and the top upwards; it is the measured correction that cancels the hand pose's tilt (checked by the lab test tool-aim).
+            visual.transform.localRotation = Quaternion.Euler(50.3f, 71.6f, 59.8f);
             visual.transform.localScale = Vector3.one;
             int fixedMats = 0;
             foreach (Renderer r in visual.GetComponentsInChildren<Renderer>(true))

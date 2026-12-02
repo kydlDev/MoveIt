@@ -1,0 +1,163 @@
+{
+  "name": "move-spot-diag-stonetowerruins",
+  "description": "Diagnosis: ground profile (height against the world generator, 0..30 m east) before / after the move of StoneTowerRuins at 144,-766; never fails on the numbers.",
+  "timeout": 130,
+  "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.arena",
+      "contains": "arena at",
+      "label": "start on the arena spot"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.teleport",
+      "args": {
+        "x": 144,
+        "z": -766
+      },
+      "contains": "teleporting",
+      "label": "go to StoneTowerRuins @ 144,-766"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.worldReady",
+        "expect": "true"
+      },
+      "timeout": 90
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.locationNear",
+        "args": {
+          "name": "StoneTowerRuins",
+          "radius": 200
+        },
+        "expect": "true"
+      },
+      "timeout": 90
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickLocation",
+      "args": {
+        "name": "StoneTowerRuins",
+        "radius": 200
+      },
+      "contains": "picked StoneTowerRuins (",
+      "label": "find StoneTowerRuins @ 144,-766"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedScan",
+      "args": {
+        "atOld": true
+      },
+      "contains": "r0=",
+      "label": "BEFORE profile of StoneTowerRuins @ 144,-766"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedMoveAway",
+      "contains": "sent",
+      "label": "move StoneTowerRuins @ 144,-766"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.pickedMoved",
+        "expect": "moved"
+      },
+      "timeout": 30
+    },
+    {
+      "do": "wait",
+      "seconds": 8
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedScan",
+      "args": {
+        "atOld": true
+      },
+      "contains": "r0=",
+      "label": "AFTER 8 s profile of the old spot of StoneTowerRuins @ 144,-766"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": false,
+        "back": 40,
+        "height": 25
+      },
+      "contains": "looking",
+      "label": "go to the new spot"
+    },
+    {
+      "do": "wait",
+      "seconds": 8
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedScan",
+      "args": {
+        "atOld": false
+      },
+      "contains": "r0=",
+      "label": "profile of the new spot of StoneTowerRuins @ 144,-766"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 40,
+        "height": 25
+      },
+      "contains": "looking",
+      "label": "go back to the old spot"
+    },
+    {
+      "do": "wait",
+      "seconds": 10
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedScan",
+      "args": {
+        "atOld": true
+      },
+      "contains": "r0=",
+      "label": "AFTER return profile of the old spot of StoneTowerRuins @ 144,-766"
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "old spot of StoneTowerRuins @ 144,-766"
+    },
+    {
+      "do": "cleanArena"
+    }
+  ],
+  "asserts": [
+    {
+      "check": "hook",
+      "name": "kc.errorsThisTest",
+      "expect": "errors 0"
+    },
+    {
+      "check": "noErrors",
+      "source": "MoveIt"
+    }
+  ]
+}

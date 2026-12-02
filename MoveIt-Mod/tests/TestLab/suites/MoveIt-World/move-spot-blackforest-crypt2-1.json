@@ -1,0 +1,101 @@
+{
+  "name": "move-spot-blackforest-crypt2-1",
+  "description": "Move Crypt2 at 1142,2169 (blackforest, seed TestWorld) with Level Ground on: new spot has no void, old spot is natural ground again; screenshots.",
+  "timeout": 130,
+  "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.arena",
+      "contains": "arena at",
+      "label": "start on the arena spot"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.teleport",
+      "args": {
+        "x": 1142,
+        "z": 2169
+      },
+      "contains": "teleporting",
+      "label": "go to Crypt2 @ 1142,2169"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.worldReady",
+        "expect": "true"
+      },
+      "timeout": 90
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.locationNear",
+        "args": {
+          "name": "Crypt2",
+          "radius": 200
+        },
+        "expect": "true"
+      },
+      "timeout": 90
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickLocation",
+      "args": {
+        "name": "Crypt2",
+        "radius": 200
+      },
+      "contains": "picked Crypt2 (",
+      "label": "find Crypt2 @ 1142,2169"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedIsDungeon",
+      "contains": "is a dungeon entrance",
+      "label": "Crypt2 is a dungeon entrance in the game data"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedMoveAway",
+      "contains": "sent",
+      "label": "ask to move Crypt2 @ 1142,2169"
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.lastResult",
+      "contains": "dungeons and dungeon entrances are never moved",
+      "label": "the server refuses Crypt2 @ 1142,2169"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedOffset",
+      "expect": "0.0,0.0",
+      "label": "Crypt2 did not move"
+    },
+    {
+      "do": "cleanArena"
+    }
+  ],
+  "asserts": [
+    {
+      "check": "hook",
+      "name": "kc.errorsThisTest",
+      "expect": "errors 0"
+    },
+    {
+      "check": "noErrors",
+      "source": "MoveIt"
+    }
+  ]
+}

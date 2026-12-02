@@ -1,0 +1,13 @@
+{
+  "name": "a-warmup",
+  "description": "Short first test (starts on the arena spot, waits 1 s, cleans up). The lab closes the game when no results file exists 2 minutes after the game start; the file appears when the first test ends, and a first test with a far teleport (spot tests, tool-manual) takes longer than that. Keep this test first in suite.json.",
+  "timeout": 60,
+  "steps": [
+    { "do": "hook", "name": "MoveIt.arena", "contains": "arena at", "label": "start on the arena spot" },
+    { "do": "wait", "seconds": 1 },
+    { "do": "cleanArena" }
+  ],
+  "asserts": [
+    { "check": "noErrors", "source": "MoveIt" }
+  ]
+}

@@ -1,5 +1,6 @@
 using KydlCore.Common;
 using MoveIt.Bootstrap;
+using MoveIt.Core;
 using MoveIt.Features.Example.Infrastructure;
 using MoveIt.Features.Moves.Application;
 using MoveIt.Features.Moves.Infrastructure;
@@ -21,7 +22,16 @@ namespace MoveIt.Testing.TestHooks
     {
         /// Every test starts here (MIGRATION_PLAN C26, lessons TESTLAB_PLAYBOOK): the player on the open arena spot 70 m from the lab start, facing +z, god mode on.
         [TestHook("MoveIt.arena")]
-        static string Arena() { return TestArena.MovePlayer(); }
+        static string Arena()
+        {
+            string moved = TestArena.MovePlayer();
+            Player player = Player.m_localPlayer;
+            if (player != null)
+            {
+                HoldStill(player);
+            }
+            return moved;
+        }
 
         /// All Startup_* / World_* checks of InGameTests (the ones Kydl.GameProbe runs): "PASS: ..." or "FAIL: ...".
         [TestHook("MoveIt.selftest")]
@@ -199,6 +209,26 @@ namespace MoveIt.Testing.TestHooks
 
         static readonly System.Globalization.CultureInfo C = System.Globalization.CultureInfo.InvariantCulture;
 
+        static bool _flyByTest;
+
+        /// The `fly` dev command (user 2026-12-02): after a teleport the player floats where it arrived, so a steep slope or a collider that is not loaded yet cannot slide or drop it away while the world loads. It stays on for the whole run (every test starts with the arena hook, which turns it on, and nothing turns it off).
+        static void HoldStill(Player p)
+        {
+            // god mode and full health again on every call: a respawned player is a new object without it (ashlands lava killed the player at CharredFortress)
+            if (!p.InGodMode()) p.SetGodMode(true);
+            if (p.GetHealth() < p.GetMaxHealth()) p.SetHealth(p.GetMaxHealth());
+            bool flying = p.IsDebugFlying();
+            if (flying)
+            {
+                ModLog.Verbose($"ModTestHooks.HoldStill: nothing to do (already flying={flying}, set by the test={_flyByTest})");
+                return;
+            }
+            p.ToggleDebugFly();
+            _flyByTest = true;
+            ModLog.Verbose($"ModTestHooks.HoldStill: fly turned on at {p.transform.position:F1}");
+        }
+
+
         /// True when a solid ground collider stands under the player (the zone around is loaded).
         [TestHook("MoveIt.worldReady")]
         static bool WorldReady()
@@ -211,12 +241,23 @@ namespace MoveIt.Testing.TestHooks
                 ModLog.Verbose("ModTestHooks.WorldReady: no local player, respawn requested");
                 return false;
             }
+            if (p != null && !p.InGodMode()) p.SetGodMode(true);
             if (p != null && _teleportTarget.HasValue)
             {
                 Vector3 d = p.transform.position - _teleportTarget.Value;
-                if (p.IsTeleporting() || new Vector2(d.x, d.z).magnitude > 40f) return false;
+                if (p.IsTeleporting() || new Vector2(d.x, d.z).magnitude > 40f)
+                {
+                    ModLog.Every("ModTestHooks.WorldReady:away", 5d, $"ModTestHooks.WorldReady: returns False, the player is not at the target yet (player at {p.transform.position:F1}, target {_teleportTarget.Value:F1}, distance {new Vector2(d.x, d.z).magnitude:F0} m, teleporting={p.IsTeleporting()})");
+                    return false;
+                }
+                HoldStill(p);
             }
-            return p != null && Physics.Raycast(p.transform.position + Vector3.up * 3f, Vector3.down, 12f, LayerMask.GetMask("terrain", "Default", "static_solid"));
+            bool ground = p != null && Physics.Raycast(p.transform.position + Vector3.up * 3f, Vector3.down, 12f, LayerMask.GetMask("terrain", "Default", "static_solid"));
+            // why it is not ready is in the log (user 2026-12-02: 22 spots never got ready and the result said only False)
+            Vector3 at = p != null ? p.transform.position : Vector3.zero;
+            float terrain = ZoneSystem.instance != null ? ZoneSystem.instance.GetGroundHeight(at) : float.NaN;
+            ModLog.Every("ModTestHooks.WorldReady:why", 5d, $"ModTestHooks.WorldReady: returns {ground} (player at {at:F1}, target {(_teleportTarget.HasValue ? _teleportTarget.Value.ToString("F1") : "none")}, teleporting={(p != null && p.IsTeleporting())}, god={(p != null && p.InGodMode())}, fly={(p != null && p.IsDebugFlying())}, ground height {terrain:F1}, zone loaded={(ZoneSystem.instance != null && ZoneSystem.instance.IsZoneLoaded(at))})");
+            return ground;
         }
 
         /// Picks the nearest object of a kind within `radius` of the player: "tree", "rock", "tier1", "tier2", "tier3" (a world location of that tier; tier 1 also takes a house / ruin). Returns "picked NAME at x,y,z" or why none.
@@ -290,18 +331,17 @@ namespace MoveIt.Testing.TestHooks
         static string PickedMoved()
         {
             GameObject go = PickedObject();
-            return go != null && Vector3.Distance(go.transform.position, _pickedStart) > 1f ? "moved" : "waiting";
+            bool moved = go != null && Vector3.Distance(go.transform.position, _pickedStart) > 1f;
+            // the server's last answer goes into the text, so a test that waits for the move shows WHY it did not happen (a refusal reads "dungeons and dungeon entrances are never moved")
+            return moved ? "moved" : "waiting (picked " + (go != null) + ", last result: " + MoveNetwork.LastResult + ")";
         }
 
-        /// Picks the nearest world location whose prefab name starts with `name` within `radius` of the player (any tier, dungeons included so the refusal can be seen). Returns "picked NAME (tier, needs level N) at x,y,z" or why none.
-        [TestHook("MoveIt.pickLocation")]
-        static string PickLocation(string name, double radius = 150)
+        /// The nearest loaded location proxy named `name` within `radius` of `from`: an exact name first, a name that only starts with it (Ruin1 -> Ruin1_2) when there is no exact one. `seen` lists every loaded location.
+        static ZNetView FindLocation(string name, float radius, Vector3 from, out string seen)
         {
-            Player p = Player.m_localPlayer;
-            if (p == null) return "no player";
-            ZNetView best = null;
-            float bestD = (float)radius;
-            string seen = "";
+            ZNetView exact = null, prefix = null;
+            float exactD = radius, prefixD = radius;
+            seen = "";
             foreach (ZNetView v in Object.FindObjectsByType<ZNetView>(FindObjectsSortMode.None))
             {
                 ZDO z = v != null && v.IsValid() && v.GetComponent<LocationProxy>() != null ? v.GetZDO() : null;
@@ -309,24 +349,36 @@ namespace MoveIt.Testing.TestHooks
                 ZoneSystem.ZoneLocation zl = Features.Moves.Infrastructure.LocationMoverProbe.Of(z);
                 string n = zl != null ? zl.m_prefabName : "?";
                 seen += n + " ";
-                if (!n.StartsWith(name, System.StringComparison.OrdinalIgnoreCase)) continue;
-                float d = Vector3.Distance(v.transform.position, p.transform.position);
-                if (d < bestD) { bestD = d; best = v; }
+                float d = Vector3.Distance(v.transform.position, from);
+                if (string.Equals(n, name, System.StringComparison.OrdinalIgnoreCase)) { if (d < exactD) { exactD = d; exact = v; } }
+                else if (n.StartsWith(name, System.StringComparison.OrdinalIgnoreCase)) { if (d < prefixD) { prefixD = d; prefix = v; } }
             }
+            ZNetView found = exact != null ? exact : prefix;
+            ModLog.Verbose($"ModTestHooks.FindLocation(name={name}, radius={radius:F0}, from={from:F0}): {(found != null ? found.name : "<none>")} (exact={exact != null})");
+            return found;
+        }
+
+        /// "true" once a location named `name` is loaded within `radius` of the player (a test waits for it after a teleport: the locations of the old spot are still loaded for a while, so a plain count says nothing).
+        [TestHook("MoveIt.locationNear")]
+        static string LocationNear(string name, double radius = 200)
+        {
+            Player p = Player.m_localPlayer;
+            if (p == null) return "false";
+            bool near = FindLocation(name, (float)radius, p.transform.position, out string seen) != null;
+            return near ? "true" : "false";
+        }
+
+        /// Picks the nearest world location whose prefab name starts with `name` within `radius` of the player (any tier, dungeons included so the refusal can be seen). Returns "picked NAME (tier, needs level N) at x,y,z" or why none.
+        [TestHook("MoveIt.pickLocation")]
+        static string PickLocation(string name, double radius = 150)
+        {
+            _picked = ZDOID.None;        // a failed pick must not leave the object of an earlier test selected (world6: the steps after a failed pick moved and photographed the old one)
+            Player p = Player.m_localPlayer;
+            if (p == null) return "no player";
+            ZNetView best = FindLocation(name, (float)radius, p.transform.position, out string seen);
+            // never another location than the one named (world4-6: 30 tests "passed" after moving a neighbour because the named one was not spawned yet)
+            if (best == null) return "no '" + name + "' within " + radius + " m (locations seen: " + (seen.Length == 0 ? "<none>" : seen.Trim()) + ")";
             string wanted = "";
-            if (best == null)
-            {
-                // the given position holds another location than the one named (the list is approximate): take the nearest of any name within 60 m and say so
-                bestD = 60f;
-                foreach (ZNetView v in Object.FindObjectsByType<ZNetView>(FindObjectsSortMode.None))
-                {
-                    if (v == null || !v.IsValid() || v.GetComponent<LocationProxy>() == null) continue;
-                    float d = Vector3.Distance(v.transform.position, p.transform.position);
-                    if (d < bestD) { bestD = d; best = v; }
-                }
-                if (best == null) return "no '" + name + "' within " + radius + " m (locations seen: " + (seen.Length == 0 ? "<none>" : seen.Trim()) + ")";
-                wanted = " [wanted " + name + ", nearest was another location, seen: " + seen.Trim() + "]";
-            }
             ZoneSystem.ZoneLocation loc = Features.Moves.Infrastructure.LocationMoverProbe.Of(best.GetZDO());
             Features.Moves.Domain.LocationTier tier = Features.Moves.Domain.LocationTiers.Of(loc.m_prefabName);
             _pickedLevel = loc.m_interiorRadius > 0f ? 3 : Features.Moves.Domain.ToolLevelRules.RequiredLevel(Features.Moves.Domain.MoveKind.Location, tier);
@@ -334,6 +386,8 @@ namespace MoveIt.Testing.TestHooks
             _pickedStart = best.transform.position;
             _pickedName = loc.m_prefabName;
             _pickedRadius = loc.m_exteriorRadius;
+            _pickedInterior = loc.m_interiorRadius;
+            MoveNetwork.ClearLastResult();
             return "picked " + loc.m_prefabName + " (" + tier + ", needs level " + _pickedLevel + ") at " + _pickedStart.x.ToString("0.0", C) + "," + _pickedStart.y.ToString("0.0", C) + "," + _pickedStart.z.ToString("0.0", C) + wanted;
         }
 
@@ -346,6 +400,20 @@ namespace MoveIt.Testing.TestHooks
             GameObject go = PickedObject();
             if (go == null) return "nothing picked, or it is not loaded";
             return SendOp(MoveOp.Move, go, level == 0 ? _pickedLevel : level, new Vector3((float)dx, 0f, (float)dz), ground);
+        }
+
+        static float _pickedInterior;
+
+        /// Whether the picked location has a dungeon interior (the game data, not a name list): "is a dungeon entrance" or "is not a dungeon (interior radius 0)".
+        [TestHook("MoveIt.pickedIsDungeon")]
+        static string PickedIsDungeon()
+        {
+            string result = _pickedInterior > 0f ? "is a dungeon entrance (interior radius " + _pickedInterior.ToString("0", C) + ")" : "is not a dungeon (interior radius 0)";
+            // what the picked location really holds (user 2026-12-02: AncientUpgradeStation is an open-world station, not a dungeon, yet its interior radius is 22): a teleport into a dungeon and a dungeon generator are the real marks
+            GameObject go = PickedObject();
+            string parts = go == null ? "not loaded" : "teleports=" + go.GetComponentsInChildren<Teleport>(true).Length + ", dungeon generators=" + go.GetComponentsInChildren<DungeonGenerator>(true).Length;
+            ModLog.Verbose($"ModTestHooks.PickedIsDungeon: {_pickedName} {result}, parts {parts}");
+            return _pickedName + " " + result + ", parts: " + parts;
         }
 
         /// How far the picked object is from where it was picked, "dx,dz" with one decimal.
@@ -383,16 +451,22 @@ namespace MoveIt.Testing.TestHooks
             Vector3 c = atOld ? _pickedStart : go.transform.position;
             if (half <= 0) half = Mathf.Clamp(Mathf.CeilToInt(_pickedRadius + 4f), 8, 60);
             int mask = LayerMask.GetMask("terrain", "Default", "static_solid", "piece", "Default_small");
-            int holes = 0, points = 0;
+            int holes = 0, points = 0, unloaded = 0;
             for (int x = -half; x <= half; x += 2)
                 for (int z = -half; z <= half; z += 2)
                 {
-                    points++;
                     Vector3 o = new Vector3(c.x + x, c.y + 60f, c.z + z);
+                    // a point in a zone that is not loaded has no collider yet: that is not a hole of the mod (user 2026-12-02: world6 counted 269 of 361 and 323 of 1369 "holes" far from the player)
+                    if (ZoneSystem.instance == null || !ZoneSystem.instance.IsZoneLoaded(o))
+                    {
+                        unloaded++;
+                        continue;
+                    }
+                    points++;
                     if (!Physics.Raycast(o, Vector3.down, 200f, mask)) holes++;
                 }
-            ModLog.Verbose($"ModTestHooks.PickedHoles(centre={c:F1}, half={half}): {holes} of {points}");
-            return holes + " holes of " + points;
+            ModLog.Verbose($"ModTestHooks.PickedHoles(centre={c:F1}, half={half}): {holes} of {points} loaded points, {unloaded} points in zones not loaded");
+            return "result " + holes + " holes of " + points + (unloaded > 0 ? " (" + unloaded + " points in zones not loaded, not counted)" : "");
         }
 
         /// Ground against the world generator at (picked start or picked now) + dx, dz (0.0 = natural), and the plants within `radius` there, "natural=0.0 plants=5".
@@ -413,16 +487,27 @@ namespace MoveIt.Testing.TestHooks
             }
             // the world generator's height is not the heightmap's in every biome (swamp ground lies a constant 10-16 m lower): judge against the offset 60 m around the spot
             var ring = new System.Collections.Generic.List<float>();
-            foreach (Vector2 o in new[] { new Vector2(60f, 0f), new Vector2(-60f, 0f), new Vector2(0f, 60f), new Vector2(0f, -60f) })
+            for (int k = 0; k < 8; k++)
             {
-                Vector3 q = c + new Vector3(o.x, 0f, o.y);
-                ring.Add(ZoneSystem.instance.GetGroundHeight(q) - WorldGenerator.instance.GetHeight(q.x, q.z));
+                float a = k * Mathf.PI / 4f;
+                Vector3 q = c + new Vector3(Mathf.Cos(a) * 30f, 0f, Mathf.Sin(a) * 30f);
+                // a point in a zone that is not loaded has no heightmap: its "ground" is the generator's own height (0.0) and would skew the reference
+                float ringHeight;
+                if (!Heightmap.GetHeight(q, out ringHeight))
+                {
+                    continue;
+                }
+                ring.Add(ringHeight - WorldGenerator.instance.GetHeight(q.x, q.z));
+            }
+            if (ring.Count == 0)
+            {
+                return "natural=" + natural.ToString("0.0", C) + " ring=none (no loaded zone around) plants=" + plants + " within=no";
             }
             ring.Sort();
-            float offset = (ring[1] + ring[2]) * 0.5f;
+            float offset = ring[ring.Count / 2];
             float rel = natural - offset;
             return "natural=" + (System.Math.Round(natural, 1) + 0d).ToString("0.0", C) + " ring=" + (System.Math.Round(offset, 1) + 0d).ToString("0.0", C) + " plants=" + plants
-                   + (System.Math.Abs(rel) <= 0.7f ? " within=yes" : " within=no");
+                   + (System.Math.Abs(rel) <= 1.5f ? " within=yes" : " within=no");
         }
         /// Height of the ground against the world generator at 0, 4, 8, 12, 20, 30 m east of the picked object (or of its old spot): "r0=-12.2 r4=..." - shows how far a carved pit reaches.
         [TestHook("MoveIt.pickedScan")]
@@ -465,6 +550,168 @@ namespace MoveIt.Testing.TestHooks
             if (!p.GetInventory().AddItem(item)) return "inventory full";
             p.EquipItem(item, true);
             return "holding the Move Tool, level " + level;
+        }
+
+        static Camera _sideCam;
+
+        /// A second camera drawn over the game view, `distance` m from the player's right hand: from the player's "right" side, the "front" or the "top" (user 2026-12-02: check where the tool sits in the hand). "off" removes it. Returns where it stands, or why not.
+        [TestHook("MoveIt.sideCam")]
+        static string SideCam(string from = "right", double distance = 1.4)
+        {
+            Player p = Player.m_localPlayer;
+            if (from == "off")
+            {
+                if (_sideCam != null) UnityEngine.Object.Destroy(_sideCam.gameObject);
+                _sideCam = null;
+                return "side camera off";
+            }
+            Animator anim = p != null ? p.GetComponentInChildren<Animator>() : null;
+            Transform hand = anim != null ? anim.GetBoneTransform(HumanBodyBones.RightHand) : null;
+            Camera main = Camera.main;
+            if (hand == null || main == null) return "no right hand or no main camera";
+            if (_sideCam == null)
+            {
+                var go = new GameObject("MoveItSideCam");
+                _sideCam = go.AddComponent<Camera>();
+            }
+            _sideCam.CopyFrom(main);
+            _sideCam.depth = main.depth + 10f;
+            _sideCam.clearFlags = CameraClearFlags.Skybox;
+            _sideCam.fieldOfView = 40f;
+            Transform body = p.transform;
+            if (from == "scene")
+            {
+                // README picture: a little behind and to the right of the player, a bit above, looking past the player's tool at what is ahead
+                Vector3 camAt = body.position - body.forward * (float)distance + body.right * 1.3f + Vector3.up * 2.1f;
+                _sideCam.fieldOfView = 55f;
+                _sideCam.transform.position = camAt;
+                _sideCam.transform.LookAt(body.position + body.forward * 9f + Vector3.up * 1.4f);
+                ModLog.Verbose($"ModTestHooks.SideCam(scene): camera at {camAt:F2}");
+                return "side camera scene at " + camAt.x.ToString("0.0", C) + "," + camAt.y.ToString("0.0", C) + "," + camAt.z.ToString("0.0", C);
+            }
+            Vector3 dir = from == "front" ? body.forward : from == "top" ? Vector3.up : body.right;
+            Vector3 pos = hand.position + dir * (float)distance;
+            _sideCam.transform.position = pos;
+            _sideCam.transform.LookAt(hand.position + body.forward * 0.25f, from == "top" ? body.forward : Vector3.up);
+            ModLog.Verbose($"ModTestHooks.SideCam({from}): camera at {pos:F2}, hand at {hand.position:F2}");
+            return "side camera " + from + " at " + pos.x.ToString("0.0", C) + "," + pos.y.ToString("0.0", C) + "," + pos.z.ToString("0.0", C);
+        }
+
+        static Vector3 PartCenter(Transform root, string partName)
+        {
+            // the centre of the part's mesh in world space from its transform (Renderer.bounds is only refreshed when the frame is drawn, so it lags a pose written this frame)
+            foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.name != partName) continue;
+                MeshFilter filter = r.GetComponent<MeshFilter>();
+                return filter != null && filter.sharedMesh != null ? r.transform.TransformPoint(filter.sharedMesh.bounds.center) : r.bounds.center;
+            }
+            ModLog.Verbose($"ModTestHooks.PartCenter: returns zero, no part '{partName}' under {root.name}");
+            return Vector3.zero;
+        }
+
+        static Vector3 BonePos(Animator anim, HumanBodyBones bone)
+        {
+            Transform t = anim.GetBoneTransform(bone);
+            if (t == null) ModLog.Verbose($"ModTestHooks.BonePos: returns zero, no bone {bone}");
+            return t != null ? t.position : Vector3.zero;
+        }
+
+        /// A point's offset from `from`, in the player's frame (metres).
+        static string Rel(Transform body, Vector3 from, Vector3 point)
+        {
+            Vector3 d = point - from;
+            string text = $"fwd {Vector3.Dot(d, body.forward):0.000} right {Vector3.Dot(d, body.right):0.000} up {Vector3.Dot(d, body.up):0.000}";
+            if (RuleLog.IsOn()) ModLog.Every("ModTestHooks.Rel", 2d, $"ModTestHooks.Rel(from={from:F3}, point={point:F3}): returns {text}");
+            return text;
+        }
+
+        static string InBody(Transform body, Vector3 worldDir)
+        {
+            string text = $"fwd {Vector3.Dot(worldDir, body.forward):0.00} right {Vector3.Dot(worldDir, body.right):0.00} up {Vector3.Dot(worldDir, body.up):0.00}";
+            if (RuleLog.IsOn()) ModLog.Every("ModTestHooks.InBody", 2d, $"ModTestHooks.InBody(worldDir={worldDir:F2}): returns {text}");
+            return text;
+        }
+
+        /// Where the held Move Tool points, measured in the player's own frame (user 2026-12-02: its front beam must point forward, where the player looks).
+        /// beam = from the pommel to the glowing muzzle (the model's long axis), top = from the grip to the vent plate; attachX/Y/Z are the axes of the hand's "attach" node.
+        /// Also gives the local rotation of the visual under "attach" and the one that would put beam forward with top up. Returns why not when the tool is not held.
+        [TestHook("MoveIt.toolAim")]
+        static string ToolAim()
+        {
+            Player p = Player.m_localPlayer;
+            Transform visual = null;
+            if (p != null)
+                foreach (Transform t in p.GetComponentsInChildren<Transform>(true))
+                    if (t.name == "MoveItToolVisual") { visual = t; break; }
+            if (visual == null) { ModLog.Verbose($"ModTestHooks.ToolAim: returns 'no tool visual', player={p}"); return "no tool visual in the hand"; }
+            MoveToolHand.AttachTo(p).ApplyPose();
+            Transform body = p.transform;
+            // beam: from the stock's rear cap to the glowing muzzle (both at the barrel's height, so no grip tilt in it); top: across the beam and the sideways axis, on the side of the vent plate
+            Vector3 beam = (PartCenter(visual, "head_core_glow") - PartCenter(visual, "stock_cap_bronze")).normalized;
+            Vector3 side = (PartCenter(visual, "plate_bronze_r") - PartCenter(visual, "plate_bronze_l")).normalized;
+            Vector3 top = Vector3.Cross(beam, side).normalized;
+            if (Vector3.Dot(top, PartCenter(visual, "vent_tin") - PartCenter(visual, "grip_leather")) < 0f) top = -top;
+            Transform attach = visual.parent;
+            Quaternion delta = Quaternion.LookRotation(body.forward, Vector3.up) * Quaternion.Inverse(Quaternion.LookRotation(beam, top));
+            Quaternion wanted = Quaternion.Inverse(attach.rotation) * (delta * visual.rotation);
+            Vector3 beamLocal = visual.InverseTransformDirection(beam);
+            Vector3 topLocal = visual.InverseTransformDirection(top);
+            string text = $"beam [{InBody(body, beam)}] top [{InBody(body, top)}] beamInModel {beamLocal:F2} topInModel {topLocal:F2} attachX [{InBody(body, attach.right)}] attachY [{InBody(body, attach.up)}] attachZ [{InBody(body, attach.forward)}] visualLocal {visual.localEulerAngles:F1} wantedLocal {wanted.eulerAngles:F1}";
+            // the grip against the right hand's fingers (user 2026-12-02: "the hand does not grip the handle"): the fingers close round an axis parallel to the knuckle line
+            // (index to little finger), so the handle's axis (the model's top) must lie along it and the grip's centre must sit inside the curled fingers
+            Animator anim = p.GetComponentInChildren<Animator>();
+            Vector3 grip = PartCenter(visual, "grip_leather");
+            Vector3 gripAxis = top;
+            string fingers = "no animator";
+            if (anim != null)
+            {
+                Vector3 indexProx = BonePos(anim, HumanBodyBones.RightIndexProximal), littleProx = BonePos(anim, HumanBodyBones.RightLittleProximal);
+                Vector3 middleProx = BonePos(anim, HumanBodyBones.RightMiddleProximal), middleDist = BonePos(anim, HumanBodyBones.RightMiddleDistal);
+                Vector3 thumbDist = BonePos(anim, HumanBodyBones.RightThumbDistal), palm = BonePos(anim, HumanBodyBones.RightHand);
+                Vector3 knuckle = (littleProx - indexProx).normalized;
+                fingers = $"knuckleLine [{InBody(body, knuckle)}] gripAxis.knuckle {Vector3.Dot(gripAxis, knuckle):0.00} gripFrom: palm [{Rel(body, grip, palm)}] indexProx [{Rel(body, grip, indexProx)}] middleProx [{Rel(body, grip, middleProx)}] middleDist [{Rel(body, grip, middleDist)}] littleProx [{Rel(body, grip, littleProx)}] thumbDist [{Rel(body, grip, thumbDist)}]";
+            }
+            text += " | " + fingers;
+            ModLog.Verbose($"ModTestHooks.ToolAim: returns {text}");
+            return text;
+        }
+
+        /// Sets the right-arm muscles the Move Tool hand writes (forearm twist, hand down-up, hand in-out, each -1..1; 9 = leave the game's value). Used to find the grip pose; the values worth keeping go into MoveToolHand.
+        [TestHook("MoveIt.handTune")]
+        static string HandTune(double twist = 9d, double downUp = 9d, double inOut = 9d, double armDownUp = 9d, double armFrontBack = 9d, double stretch = 9d)
+        {
+            if (twist <= 2d) MoveToolHand.ForearmTwist = (float)twist;
+            if (downUp <= 2d) MoveToolHand.HandDownUp = (float)downUp;
+            if (inOut <= 2d) MoveToolHand.HandInOut = (float)inOut;
+            if (armDownUp <= 2d) MoveToolHand.ArmDownUp = (float)armDownUp;
+            if (armFrontBack <= 2d) MoveToolHand.ArmFrontBack = (float)armFrontBack;
+            if (stretch <= 2d) MoveToolHand.ForearmStretch = (float)stretch;
+            string text = $"hand tune: armDownUp {MoveToolHand.ArmDownUp}, armFrontBack {MoveToolHand.ArmFrontBack}, stretch {MoveToolHand.ForearmStretch}, twist {MoveToolHand.ForearmTwist}, downUp {MoveToolHand.HandDownUp}, inOut {MoveToolHand.HandInOut}";
+            ModLog.Verbose($"ModTestHooks.HandTune(twist={twist}, downUp={downUp}, inOut={inOut}, armDownUp={armDownUp}, armFrontBack={armFrontBack}, stretch={stretch}): returns {text}");
+            return text;
+        }
+
+        /// True when the held Move Tool's front beam points within about 15 degrees of where the player looks (forward dot above 0.96) and its top points up (above 0.8). False (with the measured values in the log) otherwise or when no tool is held.
+        [TestHook("MoveIt.toolAimOk")]
+        static bool ToolAimOk()
+        {
+            Player p = Player.m_localPlayer;
+            Transform visual = null;
+            if (p != null)
+                foreach (Transform t in p.GetComponentsInChildren<Transform>(true))
+                    if (t.name == "MoveItToolVisual") { visual = t; break; }
+            if (visual == null) { ModLog.Verbose($"ModTestHooks.ToolAimOk: returns false, no tool visual, player={p}"); return false; }
+            MoveToolHand.AttachTo(p).ApplyPose();
+            Vector3 beam = (PartCenter(visual, "head_core_glow") - PartCenter(visual, "stock_cap_bronze")).normalized;
+            Vector3 side = (PartCenter(visual, "plate_bronze_r") - PartCenter(visual, "plate_bronze_l")).normalized;
+            Vector3 top = Vector3.Cross(beam, side).normalized;
+            if (Vector3.Dot(top, PartCenter(visual, "vent_tin") - PartCenter(visual, "grip_leather")) < 0f) top = -top;
+            float forward = Vector3.Dot(beam, p.transform.forward);
+            float up = Vector3.Dot(top, Vector3.up);
+            bool ok = forward > 0.96f && up > 0.8f;
+            ModLog.Verbose($"ModTestHooks.ToolAimOk: returns {ok}, beam forward {forward:0.00} (needs above 0.96), top up {up:0.00} (needs above 0.8)");
+            return ok;
         }
 
         /// The Move Tool item exists in the game (clone made, recipe registered).

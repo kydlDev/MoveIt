@@ -1,0 +1,101 @@
+{
+  "name": "move-spot-family-bearcave",
+  "description": "Release gate, family BearCave (1 type(s) in the world): move BearCave at 1410,1274 (blackforest) with Level Ground on - one of each family proves the family.",
+  "timeout": 130,
+  "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.arena",
+      "contains": "arena at",
+      "label": "start on the arena spot"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.teleport",
+      "args": {
+        "x": 1410,
+        "z": 1274
+      },
+      "contains": "teleporting",
+      "label": "go to BearCave @ 1410,1274"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.worldReady",
+        "expect": "true"
+      },
+      "timeout": 90
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.locationNear",
+        "args": {
+          "name": "BearCave",
+          "radius": 200
+        },
+        "expect": "true"
+      },
+      "timeout": 90
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickLocation",
+      "args": {
+        "name": "BearCave",
+        "radius": 200
+      },
+      "contains": "picked BearCave (",
+      "label": "find BearCave @ 1410,1274"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedIsDungeon",
+      "contains": "is a dungeon entrance",
+      "label": "BearCave is a dungeon entrance in the game data"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedMoveAway",
+      "contains": "sent",
+      "label": "ask to move BearCave @ 1410,1274"
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.lastResult",
+      "contains": "dungeons and dungeon entrances are never moved",
+      "label": "the server refuses BearCave @ 1410,1274"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedOffset",
+      "expect": "0.0,0.0",
+      "label": "BearCave did not move"
+    },
+    {
+      "do": "cleanArena"
+    }
+  ],
+  "asserts": [
+    {
+      "check": "hook",
+      "name": "kc.errorsThisTest",
+      "expect": "errors 0"
+    },
+    {
+      "check": "noErrors",
+      "source": "MoveIt"
+    }
+  ]
+}
