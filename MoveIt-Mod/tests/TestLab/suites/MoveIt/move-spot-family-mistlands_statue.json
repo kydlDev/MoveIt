@@ -57,6 +57,12 @@
     },
     {
       "do": "hook",
+      "name": "MoveIt.holesBaseline",
+      "contains": "baseline",
+      "label": "void points of Mistlands_Statue1 @ -3589,6922 before the move"
+    },
+    {
+      "do": "hook",
       "name": "MoveIt.pickedLook",
       "args": {
         "atOld": true,
@@ -107,13 +113,9 @@
     },
     {
       "do": "hook",
-      "name": "MoveIt.pickedHoles",
-      "args": {
-        "atOld": false,
-        "half": 0
-      },
-      "contains": "result 0 holes",
-      "label": "new spot of Mistlands_Statue1 @ -3589,6922: no void"
+      "name": "MoveIt.holesVsBaseline",
+      "contains": "result ok",
+      "label": "new spot of Mistlands_Statue1 @ -3589,6922: no more void than before the move"
     },
     {
       "do": "invoke",

@@ -91,8 +91,9 @@ def step(d):
 
 # dungeon entrances and caves: the tool never moves them (ExclusionRules: "dungeons and dungeon entrances are never moved"); the test proves the refusal instead of a move.
 # The list comes from the refusals seen in world4-6 (2026-12-02); MoveIt.pickedIsDungeon asserts it from the game data, so a wrong entry fails loudly.
-ENTRANCES = {"morgenhole1", "morgenhole2", "morgenhole3", "bearcave", "bigrockclearing", "crypt2", "crypt3", "crypt4", "hildir_crypt", "hildir_cave",
-             "mountaincave02", "sunkencrypt4", "trollcave02", "ancientupgradestation", "mistlands_dvergrbossentrance1",
+# A real entrance holds a Teleport or a DungeonGenerator; an interior radius alone is not one: ancientupgradestation and bigrockclearing are open-world and movable (user 2026-12-02).
+ENTRANCES = {"morgenhole1", "morgenhole2", "morgenhole3", "bearcave", "crypt2", "crypt3", "crypt4", "hildir_crypt", "hildir_cave",
+             "mountaincave02", "sunkencrypt4", "trollcave02", "mistlands_dvergrbossentrance1",
              "mistlands_dvergrtownentrance1", "mistlands_dvergrtownentrance2"}
 
 
@@ -126,6 +127,8 @@ def spot_steps(prefab, x, z, shots):
         step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.locationNear", "args": {"name": prefab, "radius": 200}, "expect": "true"}, "timeout": 90}),
         step({"do": "wait", "seconds": 3}),
         step({"do": "hook", "name": "MoveIt.pickLocation", "args": {"name": prefab, "radius": 200}, "contains": "picked " + prefab + " (", "label": "find " + tag}),
+        # a location may have a void of its own (a shaft, a pit): count it where it stands now and compare the new spot with that number, not with zero
+        step({"do": "hook", "name": "MoveIt.holesBaseline", "contains": "baseline", "label": "void points of " + tag + " before the move"}),
     ]
     if shots:
         s += [step({"do": "hook", "name": "MoveIt.pickedLook", "args": {"atOld": True, "back": 40, "height": 25}, "contains": "looking", "label": "view the old spot"}),
@@ -136,7 +139,7 @@ def spot_steps(prefab, x, z, shots):
         step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.pickedMoved", "expect": "moved"}, "timeout": 30}),
         step({"do": "hook", "name": "MoveIt.pickedLook", "args": {"atOld": False, "back": 40, "height": 25}, "contains": "looking", "label": "go to the new spot (so its zone is loaded)"}),
         step({"do": "wait", "seconds": 8}),
-        step({"do": "hook", "name": "MoveIt.pickedHoles", "args": {"atOld": False, "half": 0}, "contains": "result 0 holes", "label": "new spot of " + tag + ": no void"}),
+        step({"do": "hook", "name": "MoveIt.holesVsBaseline", "contains": "result ok", "label": "new spot of " + tag + ": no more void than before the move"}),
     ]
     if shots:
         s += [step({"do": "invoke", "method": "Kydl.GameProbe.ProbeApi.Screenshot", "label": "AFTER new spot " + tag})]

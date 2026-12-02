@@ -31,6 +31,14 @@ namespace MoveIt.Features.Moves.Infrastructure
             return is_;
         }
 
+        /// <summary>True when the loaded location object holds a teleport into a dungeon or a dungeon generator (the real marks of a dungeon entrance, D-020); an interior radius alone does not count.</summary>
+        internal static bool HoldsDungeon(GameObject loaded)
+        {
+            bool dungeon = loaded != null && (loaded.GetComponentsInChildren<Teleport>(true).Length > 0 || loaded.GetComponentsInChildren<DungeonGenerator>(true).Length > 0);
+            ModLog.Verbose($"LocationMover.HoldsDungeon({(loaded != null ? loaded.name : "<null>")}): {dungeon}");
+            return dungeon;
+        }
+
         /// <summary>The game's description of the location a proxy stands for (null when the list has no such name).</summary>
         internal static ZoneSystem.ZoneLocation ZoneLocationOf(ZDO proxy)
         {

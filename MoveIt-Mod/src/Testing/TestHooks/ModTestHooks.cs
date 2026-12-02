@@ -285,7 +285,7 @@ namespace MoveIt.Testing.TestHooks
                     string n = zl != null ? zl.m_prefabName : "?";
                     seen += n + " ";
                     Features.Moves.Domain.LocationTier tier = Features.Moves.Domain.LocationTiers.Of(n);
-                    bool dungeon = zl != null && zl.m_interiorRadius > 0f;
+                    bool dungeon = Features.Moves.Infrastructure.LocationMover.HoldsDungeon(v.gameObject);
                     match = !dungeon && ((what == "tier1" && tier == Features.Moves.Domain.LocationTier.Small) || (what == "tier2" && tier == Features.Moves.Domain.LocationTier.TraderOrVillage)
                                          || (what == "tier3" && tier == Features.Moves.Domain.LocationTier.Other));
                 }
@@ -381,12 +381,12 @@ namespace MoveIt.Testing.TestHooks
             string wanted = "";
             ZoneSystem.ZoneLocation loc = Features.Moves.Infrastructure.LocationMoverProbe.Of(best.GetZDO());
             Features.Moves.Domain.LocationTier tier = Features.Moves.Domain.LocationTiers.Of(loc.m_prefabName);
-            _pickedLevel = loc.m_interiorRadius > 0f ? 3 : Features.Moves.Domain.ToolLevelRules.RequiredLevel(Features.Moves.Domain.MoveKind.Location, tier);
+            _pickedLevel = Features.Moves.Infrastructure.LocationMover.HoldsDungeon(best.gameObject) ? 3 : Features.Moves.Domain.ToolLevelRules.RequiredLevel(Features.Moves.Domain.MoveKind.Location, tier);
             _picked = best.GetZDO().m_uid;
             _pickedStart = best.transform.position;
             _pickedName = loc.m_prefabName;
             _pickedRadius = loc.m_exteriorRadius;
-            _pickedInterior = loc.m_interiorRadius;
+            _pickedInterior = Features.Moves.Infrastructure.LocationMover.HoldsDungeon(best.gameObject) ? Mathf.Max(1f, loc.m_interiorRadius) : 0f;      // set only for a real dungeon entrance (teleport / generator)
             MoveNetwork.ClearLastResult();
             return "picked " + loc.m_prefabName + " (" + tier + ", needs level " + _pickedLevel + ") at " + _pickedStart.x.ToString("0.0", C) + "," + _pickedStart.y.ToString("0.0", C) + "," + _pickedStart.z.ToString("0.0", C) + wanted;
         }
@@ -467,6 +467,30 @@ namespace MoveIt.Testing.TestHooks
                 }
             ModLog.Verbose($"ModTestHooks.PickedHoles(centre={c:F1}, half={half}): {holes} of {points} loaded points, {unloaded} points in zones not loaded");
             return "result " + holes + " holes of " + points + (unloaded > 0 ? " (" + unloaded + " points in zones not loaded, not counted)" : "");
+        }
+
+        static int _holesBaseline = -1;
+
+        /// Counts the void points (see pickedHoles) of the picked object's footprint where it stands NOW and keeps the number: a location may have a hole of its own (a shaft, a pit), so the new spot is compared with this number, not with zero.
+        [TestHook("MoveIt.holesBaseline")]
+        static string HolesBaseline()
+        {
+            string r = PickedHoles(false, 0);
+            _holesBaseline = r.StartsWith("result ") ? int.Parse(r.Split(' ')[1], C) : -1;
+            ModLog.Verbose($"ModTestHooks.HolesBaseline: {r} -> baseline {_holesBaseline}");
+            return "baseline " + _holesBaseline + " (" + r + ")";
+        }
+
+        /// The void points at the picked object's new spot against the baseline taken before the move: "result ok" when there are no more than before, "result worse" with the numbers otherwise.
+        [TestHook("MoveIt.holesVsBaseline")]
+        static string HolesVsBaseline()
+        {
+            string r = PickedHoles(false, 0);
+            if (_holesBaseline < 0 || !r.StartsWith("result ")) return "result unknown (baseline " + _holesBaseline + ", now: " + r + ")";
+            int now = int.Parse(r.Split(' ')[1], C);
+            string verdict = now <= _holesBaseline ? "result ok (" + now + " holes now, " + _holesBaseline + " before the move)" : "result worse (" + now + " holes now, " + _holesBaseline + " before the move)";
+            ModLog.Verbose($"ModTestHooks.HolesVsBaseline: {verdict}");
+            return verdict;
         }
 
         /// Ground against the world generator at (picked start or picked now) + dx, dz (0.0 = natural), and the plants within `radius` there, "natural=0.0 plants=5".

@@ -191,7 +191,13 @@ namespace MoveIt.Features.Moves.Infrastructure
                 ZoneSystem.ZoneLocation z = LocationMover.ZoneLocationOf(zdo);
                 if (z != null && z.m_prefabName == ExclusionRules.SpawnPrefab) kind = MoveKind.WorldSpawn;      // the spawn point is never moved
                 tier = LocationTiers.Of(z != null ? z.m_prefabName : null);
-                entrance = entrance || (z != null && z.m_interiorRadius > 0f);      // a location with an interior is a dungeon entrance: never moved (D-020)
+                // a location is a dungeon entrance only when it really holds a teleport into a dungeon or a dungeon generator (D-020); an interior radius alone is not enough
+                // (user 2026-12-02: AncientUpgradeStation and BigRockClearing are open-world places with an interior radius and must be movable).
+                // When the loaded object is not there to look at, an interior radius decides, so the safe answer is still a refusal.
+                GameObject inst = ZNetScene.instance == null ? null : ZNetScene.instance.FindInstance(zdo.m_uid);
+                bool interior = z != null && z.m_interiorRadius > 0f;
+                entrance = inst != null ? LocationMover.HoldsDungeon(inst) : interior;
+                ModLog.Verbose($"MoveNetwork.Classify: location {(z != null ? z.m_prefabName : "?")} interiorRadius>0={interior}, instance={(inst != null)}, entrance={entrance}");
             }
             else if (prefab.GetComponent<Piece>() != null) kind = MoveKind.Piece;
             else if (prefab.GetComponent<TreeBase>() != null || prefab.GetComponent<TreeLog>() != null || prefab.GetComponent<Pickable>() != null

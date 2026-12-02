@@ -1,0 +1,95 @@
+{
+  "name": "move-spawn-point",
+  "description": "The world's spawn point (the StartTemple at the centre of the world) is never moved: the server refuses and the temple stays where it is.",
+  "timeout": 130,
+  "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.arena",
+      "contains": "arena at",
+      "label": "start on the arena spot"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.teleport",
+      "args": {
+        "x": 0,
+        "z": 0
+      },
+      "contains": "teleporting",
+      "label": "go to the centre of the world"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.worldReady",
+        "expect": "true"
+      },
+      "timeout": 90
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.locationNear",
+        "args": {
+          "name": "StartTemple",
+          "radius": 200
+        },
+        "expect": "true"
+      },
+      "timeout": 90
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickLocation",
+      "args": {
+        "name": "StartTemple",
+        "radius": 200
+      },
+      "contains": "picked StartTemple (",
+      "label": "find the StartTemple"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedMoveAway",
+      "contains": "sent",
+      "label": "ask to move the StartTemple"
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.lastResult",
+      "contains": "the world's spawn point is never moved",
+      "label": "the server refuses the spawn point"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedOffset",
+      "expect": "0.0,0.0",
+      "label": "the StartTemple did not move"
+    },
+    {
+      "do": "cleanArena"
+    }
+  ],
+  "asserts": [
+    {
+      "check": "hook",
+      "name": "kc.errorsThisTest",
+      "expect": "errors 0"
+    },
+    {
+      "check": "noErrors",
+      "source": "MoveIt"
+    }
+  ]
+}

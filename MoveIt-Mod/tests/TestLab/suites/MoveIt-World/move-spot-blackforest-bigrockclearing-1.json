@@ -26,7 +26,7 @@
         "name": "MoveIt.worldReady",
         "expect": "true"
       },
-      "timeout": 90
+      "timeout": 60
     },
     {
       "do": "wait",
@@ -57,31 +57,102 @@
     },
     {
       "do": "hook",
-      "name": "MoveIt.pickedIsDungeon",
-      "contains": "is a dungeon entrance",
-      "label": "BigRockClearing is a dungeon entrance in the game data"
+      "name": "MoveIt.holesBaseline",
+      "contains": "baseline",
+      "label": "void points of BigRockClearing @ 2434,133 before the move"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 40,
+        "height": 25
+      },
+      "contains": "looking",
+      "label": "view the old spot"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "BEFORE BigRockClearing @ 2434,133"
     },
     {
       "do": "hook",
       "name": "MoveIt.pickedMoveAway",
       "contains": "sent",
-      "label": "ask to move BigRockClearing @ 2434,133"
+      "label": "move BigRockClearing @ 2434,133 away with Level Ground on (tool level by tier)"
     },
     {
       "do": "wait",
-      "seconds": 4
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.pickedMoved",
+        "expect": "moved"
+      },
+      "timeout": 30
     },
     {
       "do": "hook",
-      "name": "MoveIt.lastResult",
-      "contains": "dungeons and dungeon entrances are never moved",
-      "label": "the server refuses BigRockClearing @ 2434,133"
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": false,
+        "back": 40,
+        "height": 25
+      },
+      "contains": "looking",
+      "label": "go to the new spot (so its zone is loaded)"
+    },
+    {
+      "do": "wait",
+      "seconds": 8
     },
     {
       "do": "hook",
-      "name": "MoveIt.pickedOffset",
-      "expect": "0.0,0.0",
-      "label": "BigRockClearing did not move"
+      "name": "MoveIt.holesVsBaseline",
+      "contains": "result ok",
+      "label": "new spot of BigRockClearing @ 2434,133: no more void than before the move"
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER new spot BigRockClearing @ 2434,133"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 40,
+        "height": 25
+      },
+      "contains": "looking",
+      "label": "go to the old spot"
+    },
+    {
+      "do": "wait",
+      "seconds": 8
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedGround",
+      "args": {
+        "atOld": true,
+        "dx": 0,
+        "dz": 0,
+        "radius": 10
+      },
+      "contains": "within=yes",
+      "label": "old spot of BigRockClearing @ 2434,133: natural height back"
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER old spot BigRockClearing @ 2434,133"
     },
     {
       "do": "cleanArena"
