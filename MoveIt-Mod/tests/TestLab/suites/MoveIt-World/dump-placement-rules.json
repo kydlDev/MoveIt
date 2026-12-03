@@ -1,0 +1,25 @@
+{
+  "name": "dump-placement-rules",
+  "description": "T-006i NEXT 2: calls MoveIt.dumpPlacementRules, which writes every ZoneLocation field and every WearNTear material support value to BepInEx/cache/MoveIt/placement-rules.tsv (read-only, changes nothing in the world).",
+  "timeout": 90,
+  "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "step 1: god mode state before anything else (read-only)"
+    },
+    { "do": "hook", "name": "MoveIt.arena", "contains": "arena at", "label": "start on the arena spot" },
+    {
+      "do": "hook",
+      "name": "MoveIt.dumpPlacementRules",
+      "regex": "^dumped [1-9][0-9]* locations, [1-9][0-9]* materials to .*placement-rules\\.tsv$",
+      "label": "dump placement rules (locations and materials > 0)"
+    },
+    { "do": "cleanArena" }
+  ],
+  "asserts": [
+    { "check": "hook", "name": "kc.errorsThisTest", "expect": "errors 0" },
+    { "check": "noErrors", "source": "MoveIt" }
+  ]
+}

@@ -130,6 +130,7 @@
   "resetBetweenTests": true,
   "tests": [
     "a-warmup",
+    "dump-placement-rules",
     "move-spot-mountain-abandonedlogcabin02-1",
     "move-spot-mountain-abandonedlogcabin03-1",
     "move-spot-mountain-abandonedlogcabin04-1",
