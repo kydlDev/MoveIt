@@ -14,9 +14,12 @@ namespace MoveIt.Integrations.Harmony
 
         static void Prefix(WearNTear __instance, HitData hitData)
         {
-            if (Listener == null) return;
-            ModLog.Verbose($"PieceDeathDiagPatch.Prefix: {(__instance != null ? __instance.name : "<none>")} destroyed (hit={hitData != null})");
-            Listener(__instance, hitData);
+            Action<WearNTear, HitData> listener = Listener;
+            if (listener != null)
+            {
+                ModLog.Verbose($"PieceDeathDiagPatch.Prefix: {(__instance != null ? __instance.name : "<none>")} destroyed (hit={hitData != null})");
+                listener(__instance, hitData);
+            }
         }
     }
 }
