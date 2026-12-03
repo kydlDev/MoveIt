@@ -9,8 +9,8 @@ using UnityEngine;
 namespace MoveIt.Features.Moves.Infrastructure
 {
     /// <summary>
-    /// Unlimited support while a building is being moved (user 2026-12-03). A moved piece gets WearNTear.m_noSupportWear = true (the game then never damages it
-    /// for missing support) until <see cref="SupportRules.GraceSeconds"/> after its last move; then its own setting comes back and its support is recalculated
+    /// Unlimited support while a building is being moved (user 2026-12-03). A moved piece gets WearNTear.m_noSupportWear = false (the game's name is inverted: true makes UpdateWear
+    /// check support and damage the piece, false skips it - lab run diag3 showed 63 deaths with true) until <see cref="SupportRules.GraceSeconds"/> after its last move; then its own setting comes back and its support is recalculated
     /// on the ground that is there by then. Why: a location's pieces were moved and their support recalculated before the new spot was levelled and its terrain
     /// collider rebuilt, so they found no ground and 114 of 382 pieces of StoneTowerRuins05 fell (lab run diag2). Runs on every peer for its loaded copies.
     /// </summary>
@@ -36,7 +36,7 @@ namespace MoveIt.Features.Moves.Infrastructure
                 {
                     e = new Entry { Original = w.m_noSupportWear, Until = 0f };
                     Active[w] = e;
-                    w.m_noSupportWear = true;
+                    w.m_noSupportWear = false; // the game's name is inverted: true = UpdateWear checks support and damages (IL_012e), false = no support damage
                 }
                 e.Until = SupportRules.GraceUntil(now, e.Until);
                 n++;
