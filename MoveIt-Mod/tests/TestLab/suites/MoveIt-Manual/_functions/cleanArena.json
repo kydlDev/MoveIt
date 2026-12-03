@@ -1,6 +1,8 @@
 {
   "params": [],
   "actions": [
+    { "do": "hook", "name": "MoveIt.arena", "contains": "arena at", "label": "back on the arena before the lab resets the test state (godrep2 + world2: the player died right after 'Test state reset' in the Ashlands, god mode on)" },
+    { "do": "wait", "seconds": 1 },
     { "do": "console", "command": "removedrops" },
     { "do": "console", "command": "killall" }
   ],

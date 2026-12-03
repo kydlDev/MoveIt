@@ -6,7 +6,7 @@
     {
       "do": "hook",
       "name": "MoveIt.godState",
-      "contains": "god=True",
+      "regex": "^god=True, .*dead=False, .*$",
       "label": "step 1: god mode state before anything else (read-only)"
     },
     {

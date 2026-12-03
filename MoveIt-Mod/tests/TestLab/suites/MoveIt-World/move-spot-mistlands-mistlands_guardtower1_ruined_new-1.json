@@ -6,7 +6,7 @@
     {
       "do": "hook",
       "name": "MoveIt.godState",
-      "contains": "god=True",
+      "regex": "^god=True, .*dead=False, .*$",
       "label": "step 1: god mode state before anything else (read-only)"
     },
     {
@@ -30,7 +30,7 @@
     {
       "do": "hook",
       "name": "MoveIt.godState",
-      "contains": "god=True",
+      "regex": "^god=True, .*dead=False, .*$",
       "label": "god mode right after the teleport was sent (departure)"
     },
     {
@@ -45,7 +45,7 @@
     {
       "do": "hook",
       "name": "MoveIt.godState",
-      "contains": "god=True",
+      "regex": "^god=True, .*dead=False, .*$",
       "label": "god mode after arrival (world ready)"
     },
     {
@@ -191,6 +191,21 @@
       "do": "invoke",
       "method": "Kydl.GameProbe.ProbeApi.Screenshot",
       "label": "AFTER old spot Mistlands_GuardTower1_ruined_new @ 3463,5894"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedReset",
+      "contains": "sent",
+      "label": "reset Mistlands_GuardTower1_ruined_new @ 3463,5894 to its original spot"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.pickedHome",
+        "contains": "home d="
+      },
+      "timeout": 30
     },
     {
       "do": "cleanArena"

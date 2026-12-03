@@ -71,6 +71,7 @@ namespace MoveIt.Testing.TestHooks
             string s = DescribeState(p);
             _lastSeen = s; _lastSeenAt = Time.realtimeSinceStartup;
             if (!p.InGodMode()) ModLog.Warn($"ModTestHooks.GodState: god mode is OFF ({s})");
+            else if (p.IsDead()) ModLog.Warn($"ModTestHooks.GodState: the player is DEAD although god mode is on ({s}); the step fails (world2: charredruins1-1 started dead after charredfortress-2)");
             else ModLog.Verbose($"ModTestHooks.GodState: {s}");
             return s;
         }

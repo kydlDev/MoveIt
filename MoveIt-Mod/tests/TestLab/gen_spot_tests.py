@@ -90,8 +90,8 @@ def step(d):
 
 
 def god_check(label):
-    """Read-only look at the player (MoveIt.godState): fails when god mode is off, with the whole state in the text (user 2026-12-02: find where god mode is lost)."""
-    return step({"do": "hook", "name": "MoveIt.godState", "contains": "god=True", "label": label})
+    """Read-only look at the player (MoveIt.godState): fails when god mode is off or the player is dead (charredruins1-1 in world2 started dead: 120 s lost at worldReady), with the whole state in the text (user 2026-12-02: find where god mode is lost)."""
+    return step({"do": "hook", "name": "MoveIt.godState", "regex": "^god=True, .*dead=False, .*$", "label": label})
 
 
 GOD_STEP = god_check("step 1: god mode state before anything else (read-only)")
@@ -171,6 +171,12 @@ def look_back(prefab):
     return 100 if prefab.lower().startswith("tarpit") else 40
 
 
+def RESET_STEPS(tag):
+    """Reset the picked location to its original spot and wait until it stands on its spot of the game's own list again (also tests reset, T-006i)."""
+    return [step({"do": "hook", "name": "MoveIt.pickedReset", "contains": "sent", "label": "reset " + tag + " to its original spot"}),
+            step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.pickedHome", "contains": "home d="}, "timeout": 30})]
+
+
 def spot_steps(prefab, x, z, shots):
     if is_entrance(prefab):
         return entrance_steps(prefab, x, z)
@@ -211,6 +217,8 @@ def spot_steps(prefab, x, z, shots):
     ]
     if shots:
         s += [step({"do": "invoke", "method": "Kydl.GameProbe.ProbeApi.Screenshot", "label": "AFTER old spot " + tag})]
+    # put it back (Claude-Agent-4, godrep 2026-12-03: without this a repeat in one session moved the same ruin 46-80 m further each round, 5th round > 200 m off -> locationNear timeout)
+    s += RESET_STEPS(tag)
     return s
 
 
@@ -308,7 +316,7 @@ def main():
     names = []
     write_test(folder, "move-spot-trees", "Move one random tree and one rock near (1047,-1848) with Level Ground on; old spot gets plants and natural ground back, new spot has no void (user 2026-12-01).", trees_rocks(), 2)
     names.append("move-spot-trees")
-    for prefab, x, z in (("SwampHut1", 328, -5036), ("InfestedTree01", 3513, 884), ("StoneTowerRuins", 144, -766)):
+    for prefab, x, z in (("SwampHut1", 328, -5036), ("InfestedTree01", 3513, 884), ("StoneTowerRuins03", 144, -766)):
         name = "move-spot-diag-%s" % prefab.lower()
         write_test(folder, name, "Diagnosis: ground profile (height against the world generator, 0..30 m east) before / after the move of %s at %d,%d; never fails on the numbers." % (prefab, x, z), diag_steps(prefab, x, z), 1)
         names.append(name)
@@ -373,7 +381,7 @@ def main_split():
                            spot_steps(prefab, x, z, True), 1)
                 world_names.append(name)
             families.setdefault(family_of(prefab), []).append((prefab, biome, positions[0]))
-    for prefab, x, z in (("SwampHut1", 328, -5036), ("InfestedTree01", 3513, 884), ("StoneTowerRuins", 144, -766)):
+    for prefab, x, z in (("SwampHut1", 328, -5036), ("InfestedTree01", 3513, 884), ("StoneTowerRuins03", 144, -766)):
         name = "move-spot-diag-%s" % prefab.lower()
         write_test(world, name, "Diagnosis: ground profile (height against the world generator, 0..30 m east) before / after the move of %s at %d,%d; never fails on the numbers." % (prefab, x, z), diag_steps(prefab, x, z), 1)
         world_names.append(name)

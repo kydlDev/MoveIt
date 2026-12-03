@@ -6,7 +6,7 @@
     {
       "do": "hook",
       "name": "MoveIt.godState",
-      "contains": "god=True",
+      "regex": "^god=True, .*dead=False, .*$",
       "label": "step 1: god mode state before anything else (read-only)"
     },
     {
@@ -29,7 +29,7 @@
     {
       "do": "hook",
       "name": "MoveIt.godState",
-      "contains": "god=True",
+      "regex": "^god=True, .*dead=False, .*$",
       "label": "god mode right after the teleport was sent (departure)"
     },
     {
@@ -44,7 +44,7 @@
     {
       "do": "hook",
       "name": "MoveIt.godState",
-      "contains": "god=True",
+      "regex": "^god=True, .*dead=False, .*$",
       "label": "god mode after arrival (world ready)"
     },
     {

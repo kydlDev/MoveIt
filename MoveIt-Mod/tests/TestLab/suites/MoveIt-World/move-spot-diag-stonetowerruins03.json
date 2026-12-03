@@ -1,12 +1,12 @@
 {
-  "name": "move-spot-diag-stonetowerruins",
-  "description": "Diagnosis: ground profile (height against the world generator, 0..30 m east) before / after the move of StoneTowerRuins at 144,-766; never fails on the numbers.",
+  "name": "move-spot-diag-stonetowerruins03",
+  "description": "Diagnosis: ground profile (height against the world generator, 0..30 m east) before / after the move of StoneTowerRuins03 at 144,-766; never fails on the numbers.",
   "timeout": 220,
   "steps": [
     {
       "do": "hook",
       "name": "MoveIt.godState",
-      "contains": "god=True",
+      "regex": "^god=True, .*dead=False, .*$",
       "label": "step 1: god mode state before anything else (read-only)"
     },
     {
@@ -19,17 +19,17 @@
       "do": "hook",
       "name": "MoveIt.teleportToLocation",
       "args": {
-        "name": "StoneTowerRuins",
+        "name": "StoneTowerRuins03",
         "x": 144,
         "z": -766
       },
       "contains": "teleporting",
-      "label": "go to StoneTowerRuins @ 144,-766"
+      "label": "go to StoneTowerRuins03 @ 144,-766"
     },
     {
       "do": "hook",
       "name": "MoveIt.godState",
-      "contains": "god=True",
+      "regex": "^god=True, .*dead=False, .*$",
       "label": "god mode right after the teleport was sent (departure)"
     },
     {
@@ -44,7 +44,7 @@
     {
       "do": "hook",
       "name": "MoveIt.godState",
-      "contains": "god=True",
+      "regex": "^god=True, .*dead=False, .*$",
       "label": "god mode after arrival (world ready)"
     },
     {
@@ -53,7 +53,7 @@
         "check": "hook",
         "name": "MoveIt.locationNear",
         "args": {
-          "name": "StoneTowerRuins",
+          "name": "StoneTowerRuins03",
           "radius": 200
         },
         "expect": "true"
@@ -68,11 +68,11 @@
       "do": "hook",
       "name": "MoveIt.pickLocation",
       "args": {
-        "name": "StoneTowerRuins",
+        "name": "StoneTowerRuins03",
         "radius": 200
       },
-      "contains": "picked StoneTowerRuins (",
-      "label": "find StoneTowerRuins @ 144,-766"
+      "contains": "picked StoneTowerRuins03 (",
+      "label": "find StoneTowerRuins03 @ 144,-766"
     },
     {
       "do": "hook",
@@ -81,13 +81,13 @@
         "atOld": true
       },
       "contains": "r0=",
-      "label": "BEFORE profile of StoneTowerRuins @ 144,-766"
+      "label": "BEFORE profile of StoneTowerRuins03 @ 144,-766"
     },
     {
       "do": "hook",
       "name": "MoveIt.pickedMoveAway",
       "contains": "sent",
-      "label": "move StoneTowerRuins @ 144,-766"
+      "label": "move StoneTowerRuins03 @ 144,-766"
     },
     {
       "do": "wait",
@@ -109,7 +109,7 @@
         "atOld": true
       },
       "contains": "r0=",
-      "label": "AFTER 8 s profile of the old spot of StoneTowerRuins @ 144,-766"
+      "label": "AFTER 8 s profile of the old spot of StoneTowerRuins03 @ 144,-766"
     },
     {
       "do": "hook",
@@ -133,7 +133,7 @@
         "atOld": false
       },
       "contains": "r0=",
-      "label": "profile of the new spot of StoneTowerRuins @ 144,-766"
+      "label": "profile of the new spot of StoneTowerRuins03 @ 144,-766"
     },
     {
       "do": "hook",
@@ -157,12 +157,12 @@
         "atOld": true
       },
       "contains": "r0=",
-      "label": "AFTER return profile of the old spot of StoneTowerRuins @ 144,-766"
+      "label": "AFTER return profile of the old spot of StoneTowerRuins03 @ 144,-766"
     },
     {
       "do": "invoke",
       "method": "Kydl.GameProbe.ProbeApi.Screenshot",
-      "label": "old spot of StoneTowerRuins @ 144,-766"
+      "label": "old spot of StoneTowerRuins03 @ 144,-766"
     },
     {
       "do": "cleanArena"
