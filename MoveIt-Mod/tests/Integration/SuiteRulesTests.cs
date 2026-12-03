@@ -62,9 +62,12 @@ public class SuiteRulesTests
         {
             var test = Json.Deserialize<Dictionary<string, object>>(File.ReadAllText(f));
             var steps = test.ContainsKey("steps") ? ((System.Collections.ArrayList)test["steps"]).Cast<object>().ToList() : new List<object>();
+            // 2026-12-03 (user): step 1 of every test reads the god mode state (MoveIt.godState, read-only, changes nothing); the arena hook is then the first step that does something
             var first = steps.Count > 0 ? steps[0] as Dictionary<string, object> : null;
+            if (first != null && Equals(first["do"], "hook") && Equals(first["name"], "MoveIt.godState"))
+                first = steps.Count > 1 ? steps[1] as Dictionary<string, object> : null;
             Assert.That(first != null && Equals(first["do"], "hook") && Equals(first["name"], "MoveIt.arena"), Is.True,
-                Path.GetFileName(f) + ": the first step must be the MoveIt.arena hook (MIGRATION_PLAN C26: every test starts on the arena spot, away from the lab start)");
+                Path.GetFileName(f) + ": the first step must be the MoveIt.arena hook, after the read-only MoveIt.godState check (MIGRATION_PLAN C26: every test starts on the arena spot, away from the lab start)");
         }
     }
 

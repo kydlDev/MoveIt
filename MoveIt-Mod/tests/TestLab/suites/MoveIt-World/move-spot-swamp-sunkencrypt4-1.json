@@ -1,8 +1,14 @@
 {
   "name": "move-spot-swamp-sunkencrypt4-1",
   "description": "Move SunkenCrypt4 at 5254,1153 (swamp, seed TestWorld) with Level Ground on: new spot has no void, old spot is natural ground again; screenshots.",
-  "timeout": 130,
+  "timeout": 220,
   "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "step 1: god mode state before anything else (read-only)"
+    },
     {
       "do": "hook",
       "name": "MoveIt.arena",

@@ -1,8 +1,14 @@
 {
   "name": "move-spot-meadows-woodvillage1-2",
   "description": "Move WoodVillage1 at -1728,-3712 (meadows, seed TestWorld) with Level Ground on: new spot has no void, old spot is natural ground again; screenshots.",
-  "timeout": 130,
+  "timeout": 220,
   "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "step 1: god mode state before anything else (read-only)"
+    },
     {
       "do": "hook",
       "name": "MoveIt.arena",
@@ -11,13 +17,21 @@
     },
     {
       "do": "hook",
-      "name": "MoveIt.teleport",
+      "name": "MoveIt.teleportToLocation",
       "args": {
+        "name": "WoodVillage1",
         "x": -1728,
-        "z": -3712
+        "z": -3712,
+        "minOrigin": 0
       },
       "contains": "teleporting",
       "label": "go to WoodVillage1 @ -1728,-3712"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "god mode right after the teleport was sent (departure)"
     },
     {
       "do": "wait",
@@ -26,7 +40,25 @@
         "name": "MoveIt.worldReady",
         "expect": "true"
       },
-      "timeout": 60
+      "timeout": 120
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "god mode after arrival (world ready)"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.locationList",
+      "args": {
+        "name": "WoodVillage1",
+        "x": -1728,
+        "z": -3712,
+        "max": 3
+      },
+      "contains": "list:",
+      "label": "the game's location list for WoodVillage1 @ -1728,-3712"
     },
     {
       "do": "wait",
@@ -54,6 +86,12 @@
       },
       "contains": "picked WoodVillage1 (",
       "label": "find WoodVillage1 @ -1728,-3712"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.groundBaseline",
+      "contains": "baseline natural=",
+      "label": "ground at the old spot of WoodVillage1 @ -1728,-3712 BEFORE the move (baseline)"
     },
     {
       "do": "hook",
@@ -113,6 +151,12 @@
     },
     {
       "do": "hook",
+      "name": "MoveIt.pickedHoleList",
+      "contains": "centre",
+      "label": "where the void points of WoodVillage1 @ -1728,-3712 are (diagnosis, never fails on the numbers)"
+    },
+    {
+      "do": "hook",
       "name": "MoveIt.holesVsBaseline",
       "contains": "result ok",
       "label": "new spot of WoodVillage1 @ -1728,-3712: no more void than before the move"
@@ -139,15 +183,9 @@
     },
     {
       "do": "hook",
-      "name": "MoveIt.pickedGround",
-      "args": {
-        "atOld": true,
-        "dx": 0,
-        "dz": 0,
-        "radius": 10
-      },
+      "name": "MoveIt.oldSpotVsBaseline",
       "contains": "within=yes",
-      "label": "old spot of WoodVillage1 @ -1728,-3712: natural height back"
+      "label": "old spot of WoodVillage1 @ -1728,-3712: natural height back (or as before the move)"
     },
     {
       "do": "invoke",

@@ -122,7 +122,7 @@ namespace MoveIt.Features.Moves.Infrastructure
         }
 
         /// <summary>Server: the half side of the ground square for this object: its footprint (collider box of the loaded copy, any turn) + 4 m.</summary>
-        static int FootprintHalfSide(ZDO zdo, List<ZNetView> parts)
+        internal static int FootprintHalfSide(ZDO zdo, List<ZNetView> parts)
         {
             GameObject go = ZNetScene.instance == null ? null : ZNetScene.instance.FindInstance(zdo.m_uid);
             Bounds box = new Bounds(zdo.GetPosition(), Vector3.zero);

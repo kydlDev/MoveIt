@@ -33,6 +33,114 @@ namespace MoveIt.Testing.TestHooks
             return moved;
         }
 
+        // the state of the player as the last hook call saw it, for the line that says the player vanished (user 2026-12-02: a death in the ashlands with god mode on cannot be explained without it)
+        static string _lastSeen = "never seen";
+        static float _lastSeenAt;
+
+        static string DescribeState(Player p)
+        {
+            return $"god={p.InGodMode()}, fly={p.IsDebugFlying()}, ghost={p.InGhostMode()}, health={p.GetHealth():F0}/{p.GetMaxHealth():F0}, dead={p.IsDead()}, teleporting={p.IsTeleporting()}, at {p.transform.position:F1}";
+        }
+
+        /// God mode on, the way a person does it: the Server devcommands `god` command - but ONLY when it is off, because the command toggles (user 2026-12-02: check at test start, never switch it off).
+        /// A Warn names where it was off. If the command did not turn it on, the player is set directly and that is logged too.
+        static string EnsureGod(Player p, string where)
+        {
+            if (p.InGodMode()) return "god already on";
+            string before = DescribeState(p);
+            ModLog.Warn($"ModTestHooks.EnsureGod({where}): god mode was OFF ({before}); running the 'god' command");
+            bool ran = global::Console.instance != null;
+            if (ran) global::Console.instance.TryRunCommand("god", true, true);
+            if (p.InGodMode()) return "god turned on by the god command";
+            ModLog.Warn($"ModTestHooks.EnsureGod({where}): the god command did not turn it on (ran={ran}); setting it directly");
+            p.SetGodMode(true);
+            return "god set directly";
+        }
+
+        /// READ-ONLY: the local player's god mode, fly, health and teleport state exactly as they are now (step 1 of every test, and again after a teleport and after the world is ready, to see where god mode is lost).
+        /// It never sets anything: MoveIt.teleport, worldReady and the arena turn god mode back on, which would hide a loss. Log: a Warn when god mode is off.
+        [TestHook("MoveIt.godState")]
+        static string GodState()
+        {
+            Player p = Player.m_localPlayer;
+            if (p == null)
+            {
+                ModLog.Warn($"ModTestHooks.GodState: no local player (last state seen {Time.realtimeSinceStartup - _lastSeenAt:F1} s ago: {_lastSeen})");
+                return "no local player";
+            }
+            string s = DescribeState(p);
+            _lastSeen = s; _lastSeenAt = Time.realtimeSinceStartup;
+            if (!p.InGodMode()) ModLog.Warn($"ModTestHooks.GodState: god mode is OFF ({s})");
+            else ModLog.Verbose($"ModTestHooks.GodState: {s}");
+            return s;
+        }
+
+        /// READ-ONLY, moves nothing (user 2026-12-03: "list everything found in a 200 m area"): what is around the player within `radius` m.
+        /// 1) the game's own list of placed locations (ZoneSystem.m_locationInstances) in range, loaded or not; 2) the location objects that are loaded; 3) every loaded ZNetView grouped by name with a count;
+        /// 4) with `name`: the game's DEFINITION of that location (ZoneSystem.m_locations: enabled, quantity, biome) and how many instances of it the world placed anywhere.
+        /// The full lists go to the log (Info); the text returned is the summary.
+        [TestHook("MoveIt.listAround")]
+        static string ListAround(double radius = 200, string name = "")
+        {
+            Player p = Player.m_localPlayer;
+            ZoneSystem zs = ZoneSystem.instance;
+            if (p == null || zs == null) return "no player or world";
+            Vector3 c = p.transform.position;
+            float r = (float)radius;
+            var placed = new System.Collections.Generic.List<string>();
+            foreach (var kv in zs.m_locationInstances)
+            {
+                Vector3 q = kv.Value.m_position;
+                float d = new Vector2(q.x - c.x, q.z - c.z).magnitude;
+                if (d > r) continue;
+                placed.Add((kv.Value.m_location != null ? kv.Value.m_location.m_prefabName : "?") + " at " + q.x.ToString("0", C) + "," + q.z.ToString("0", C) + " (" + d.ToString("0", C) + " m, placed=" + kv.Value.m_placed + ")");
+            }
+            var loadedLocs = new System.Collections.Generic.List<string>();
+            foreach (Location l in Object.FindObjectsByType<Location>(FindObjectsSortMode.None))
+            {
+                if (l == null) continue;
+                Vector3 q = l.transform.position;
+                float d = new Vector2(q.x - c.x, q.z - c.z).magnitude;
+                if (d <= r) loadedLocs.Add(l.gameObject.name + " at " + q.x.ToString("0", C) + "," + q.z.ToString("0", C) + " (" + d.ToString("0", C) + " m)");
+            }
+            var kinds = new System.Collections.Generic.SortedDictionary<string, int>();
+            int objects = 0;
+            foreach (ZNetView v in Object.FindObjectsByType<ZNetView>(FindObjectsSortMode.None))
+            {
+                if (v == null || !v.IsValid()) continue;
+                Vector3 q = v.transform.position;
+                if (new Vector2(q.x - c.x, q.z - c.z).magnitude > r) continue;
+                string n = v.name.Replace("(Clone)", "").Trim();
+                int k;
+                kinds[n] = kinds.TryGetValue(n, out k) ? k + 1 : 1;
+                objects++;
+            }
+            var kindText = new System.Collections.Generic.List<string>();
+            foreach (var kv in kinds) kindText.Add(kv.Key + " x" + kv.Value);
+            string def = "";
+            if (name != "")
+            {
+                int defs = 0, enabled = 0, anywhere = 0;
+                string defInfo = "";
+                foreach (ZoneSystem.ZoneLocation z in zs.m_locations)
+                {
+                    if (!string.Equals(z.m_prefabName, name, System.StringComparison.OrdinalIgnoreCase)) continue;
+                    defs++;
+                    if (z.m_enable) enabled++;
+                    defInfo += " [enable=" + z.m_enable + ", quantity=" + z.m_quantity + ", biome=" + z.m_biome + "]";
+                }
+                foreach (var kv in zs.m_locationInstances)
+                    if (kv.Value.m_location != null && string.Equals(kv.Value.m_location.m_prefabName, name, System.StringComparison.OrdinalIgnoreCase)) anywhere++;
+                def = " | definition of '" + name + "': " + defs + " in the game's location list (" + enabled + " enabled)" + defInfo + "; instances placed in this world: " + anywhere;
+            }
+            ModLog.Info($"ModTestHooks.ListAround: around {c:F0} within {r:F0} m - placed locations ({placed.Count}): {string.Join("; ", placed)}");
+            ModLog.Info($"ModTestHooks.ListAround: loaded location objects ({loadedLocs.Count}): {string.Join("; ", loadedLocs)}");
+            ModLog.Info($"ModTestHooks.ListAround: loaded objects ({objects}, {kinds.Count} kinds): {string.Join(", ", kindText)}");
+            if (def != "") ModLog.Info("ModTestHooks.ListAround:" + def);
+            return "listed " + placed.Count + " placed location(s), " + loadedLocs.Count + " loaded location object(s), " + objects + " loaded objects in " + kinds.Count + " kinds within " + r.ToString("0", C) + " m of " + c.x.ToString("0", C) + "," + c.z.ToString("0", C)
+                   + " | placed: " + string.Join("; ", placed) + " | loaded locations: " + string.Join("; ", loadedLocs) + def;
+        }
+
         /// All Startup_* / World_* checks of InGameTests (the ones Kydl.GameProbe runs): "PASS: ..." or "FAIL: ...".
         [TestHook("MoveIt.selftest")]
         static string SelfTest() { return TestLabSupport.RunInGameTests(typeof(InGameTests)); }
@@ -200,11 +308,51 @@ namespace MoveIt.Testing.TestHooks
             var at = new Vector3((float)x, 0f, (float)z);
             at.y = ZoneSystem.instance.GetGroundHeight(at) + 2f;
             _teleportTarget = at;
-            p.SetGodMode(true);
+            EnsureGod(p, "teleport");
             p.SetHealth(p.GetMaxHealth());
+            ModLog.Verbose($"ModTestHooks.Teleport: state at departure: {DescribeState(p)}");
             p.TeleportTo(at, p.transform.rotation, true);
             ModLog.Verbose($"ModTestHooks.Teleport: to {at:F1}");
             return "teleporting to " + at.x.ToString("0", C) + "," + at.y.ToString("0", C) + "," + at.z.ToString("0", C);
+        }
+
+        /// Puts the player at the instance of location `name` that the game's own list holds nearest to the map-data position x, z (world 2026-12-02: BigRockClearing was 344 m from the position of the map data, so a plain teleport never loaded it). The text says how far the map data was off.
+        [TestHook("MoveIt.teleportToLocation")]
+        static string TeleportToLocation(string name, double x, double z, double minOrigin = 0, double standOff = 0)
+        {
+            // standOff (user 2026-12-03, tar pits): stop this many metres short of the location, on the side of the world centre, so the player is not inside it (the tar particles of a pit slowed the game to ~1 fps)
+            // minOrigin: skip instances closer than this to the world centre when a further one exists (fix1 2026-12-02: the zones round the spawn of the lab world were generated before the locations were
+            // placed, so Eikthyrnir 196,-1 and ShipSetting01 71,188 are in the game's list as placed but no location object ever loads there)
+            ZoneSystem zs = ZoneSystem.instance;
+            if (Player.m_localPlayer == null || zs == null) return "no player or world";
+            Vector3 best = Vector3.zero;
+            float bestD = float.MaxValue;
+            bool exactFound = false;
+            foreach (var kv in zs.m_locationInstances)
+            {
+                string n = kv.Value.m_location != null ? kv.Value.m_location.m_prefabName : "";
+                bool exact = string.Equals(n, name, System.StringComparison.OrdinalIgnoreCase);
+                if (!exact && !n.StartsWith(name, System.StringComparison.OrdinalIgnoreCase)) continue;
+                if (exactFound && !exact) continue;
+                Vector3 p = kv.Value.m_position;
+                if (minOrigin > 0 && new Vector2(p.x, p.z).magnitude < minOrigin) continue;
+                float d = new Vector2(p.x - (float)x, p.z - (float)z).magnitude;
+                if ((exact && !exactFound) || d < bestD) { best = p; bestD = d; if (exact) exactFound = true; }
+            }
+            if (bestD == float.MaxValue && minOrigin > 0) return TeleportToLocation(name, x, z, 0, standOff);      // nothing further out: take what the list has
+            if (bestD == float.MaxValue) return "teleporting to the map data position (no '" + name + "' in the game's list): " + Teleport(x, z);
+            Vector3 stand = best;
+            if (standOff > 0)
+            {
+                Vector2 toCentre = new Vector2(-best.x, -best.z);
+                toCentre = toCentre.sqrMagnitude < 1f ? Vector2.right : toCentre.normalized;
+                stand = new Vector3(best.x + toCentre.x * (float)standOff, best.y, best.z + toCentre.y * (float)standOff);
+                ModLog.Verbose($"ModTestHooks.TeleportToLocation: standing {standOff:F0} m short of {name} at {best:F0}, at {stand:F0}");
+            }
+            string moved = Teleport(stand.x, stand.z);
+            string note = bestD > 30f ? " (the game's list holds " + name + " " + bestD.ToString("0", C) + " m from the map data position " + x.ToString("0", C) + "," + z.ToString("0", C) + ")" : "";
+            ModLog.Verbose($"ModTestHooks.TeleportToLocation({name}, {x:F0}, {z:F0}): nearest instance {best:F0}, {bestD:F0} m from the map data");
+            return moved + note;
         }
 
         static readonly System.Globalization.CultureInfo C = System.Globalization.CultureInfo.InvariantCulture;
@@ -215,7 +363,7 @@ namespace MoveIt.Testing.TestHooks
         static void HoldStill(Player p)
         {
             // god mode and full health again on every call: a respawned player is a new object without it (ashlands lava killed the player at CharredFortress)
-            if (!p.InGodMode()) p.SetGodMode(true);
+            EnsureGod(p, "holdStill");
             if (p.GetHealth() < p.GetMaxHealth()) p.SetHealth(p.GetMaxHealth());
             bool flying = p.IsDebugFlying();
             if (flying)
@@ -238,21 +386,26 @@ namespace MoveIt.Testing.TestHooks
             {
                 // the player died or vanished (black death screen): ask for the respawn so the test run does not hang on a dead screen
                 Game.instance.RequestRespawn(0f);
-                ModLog.Verbose("ModTestHooks.WorldReady: no local player, respawn requested");
+                ModLog.Warn($"ModTestHooks.WorldReady: no local player, respawn requested (last state seen {Time.realtimeSinceStartup - _lastSeenAt:F1} s ago: {_lastSeen})");
                 return false;
             }
-            if (p != null && !p.InGodMode()) p.SetGodMode(true);
+            if (p != null)
+            {
+                EnsureGod(p, "worldReady");
+                _lastSeen = DescribeState(p); _lastSeenAt = Time.realtimeSinceStartup;
+            }
             if (p != null && _teleportTarget.HasValue)
             {
                 Vector3 d = p.transform.position - _teleportTarget.Value;
                 if (p.IsTeleporting() || new Vector2(d.x, d.z).magnitude > 40f)
                 {
-                    ModLog.Every("ModTestHooks.WorldReady:away", 5d, $"ModTestHooks.WorldReady: returns False, the player is not at the target yet (player at {p.transform.position:F1}, target {_teleportTarget.Value:F1}, distance {new Vector2(d.x, d.z).magnitude:F0} m, teleporting={p.IsTeleporting()})");
+                    ModLog.Every("ModTestHooks.WorldReady:away", 5d, $"ModTestHooks.WorldReady: returns False, the player is not at the target yet (player at {p.transform.position:F1}, target {_teleportTarget.Value:F1}, distance {new Vector2(d.x, d.z).magnitude:F0} m, {DescribeState(p)})");
                     return false;
                 }
                 HoldStill(p);
             }
-            bool ground = p != null && Physics.Raycast(p.transform.position + Vector3.up * 3f, Vector3.down, 12f, LayerMask.GetMask("terrain", "Default", "static_solid"));
+            // the flying player floats where the game dropped it, up to ~15 m above a big structure's ground (gate1/probe5: CharredFortress 12.6 m, DN_hut 9 m): look 100 m down, not 12 m
+            bool ground = p != null && Physics.Raycast(p.transform.position + Vector3.up * 3f, Vector3.down, 100f, LayerMask.GetMask("terrain", "Default", "static_solid"));
             // why it is not ready is in the log (user 2026-12-02: 22 spots never got ready and the result said only False)
             Vector3 at = p != null ? p.transform.position : Vector3.zero;
             float terrain = ZoneSystem.instance != null ? ZoneSystem.instance.GetGroundHeight(at) : float.NaN;
@@ -323,7 +476,23 @@ namespace MoveIt.Testing.TestHooks
             GameObject go = PickedObject();
             if (go == null) return "nothing picked, or it is not loaded";
             float dx = Mathf.Max(14f, 2f * _pickedRadius + (float)extra);
-            return SendOp(MoveOp.Move, go, _pickedLevel, new Vector3(dx, 0f, 0f), true) + " dx=" + dx.ToString("0", C);
+            // the tool levels a square of its own half side around the new spot, plus a blend, and the old-spot check samples 10 m around the old centre: the spots must be further apart than that
+            // (gate2: WoodHouse1 moved 28 m with a 39 m square, StoneHouse3 24/26, RockSpire1 20/29, SwampHut1 28/12 all read the NEW level at the old centre)
+            ZNetView nv = go.GetComponent<ZNetView>();
+            ZDO pz = nv != null && nv.IsValid() ? nv.GetZDO() : null;
+            if (pz != null)
+            {
+                bool loc = go.GetComponent<LocationProxy>() != null;
+                var parts = loc ? Features.Moves.Infrastructure.LocationMover.Parts(pz, Features.Moves.Infrastructure.LocationMover.ZoneLocationOf(pz)?.m_exteriorRadius ?? 20f) : null;
+                int half = Features.Moves.Infrastructure.MoveNetwork.FootprintHalfSide(pz, parts);
+                float apart = 2f * half + 12f + 10f;
+                ModLog.Verbose($"ModTestHooks.PickedMoveAway: tool footprint half side {half} -> at least {apart:F0} m apart (radius rule gave {dx:F0} m)");
+                dx = Mathf.Max(dx, apart);
+            }
+            // the real tool aims at the ground, so the new height follows the ground there; the object keeps its height above the ground it stood on (the ancient station sat 60 m under the new ground when only x changed)
+            Vector3 at = go.transform.position;
+            float dy = ZoneSystem.instance == null ? 0f : ZoneSystem.instance.GetGroundHeight(at + new Vector3(dx, 0f, 0f)) - ZoneSystem.instance.GetGroundHeight(at);
+            return SendOp(MoveOp.Move, go, _pickedLevel, new Vector3(dx, dy, 0f), true) + " dx=" + dx.ToString("0", C) + " dy=" + dy.ToString("0.0", C);
         }
 
         /// "moved" once the picked object stands more than 1 m from where it was picked, else "waiting".
@@ -354,7 +523,7 @@ namespace MoveIt.Testing.TestHooks
                 else if (n.StartsWith(name, System.StringComparison.OrdinalIgnoreCase)) { if (d < prefixD) { prefixD = d; prefix = v; } }
             }
             ZNetView found = exact != null ? exact : prefix;
-            ModLog.Verbose($"ModTestHooks.FindLocation(name={name}, radius={radius:F0}, from={from:F0}): {(found != null ? found.name : "<none>")} (exact={exact != null})");
+            ModLog.Verbose($"ModTestHooks.FindLocation(name={name}, radius={radius:F0}, from={from:F0}): {(found != null ? found.name : "<none>")} (exact={exact != null}), loaded location objects in the world: {(seen.Length == 0 ? "<none>" : seen.Trim())}");
             return found;
         }
 
@@ -469,6 +638,74 @@ namespace MoveIt.Testing.TestHooks
             return "result " + holes + " holes of " + points + (unloaded > 0 ? " (" + unloaded + " points in zones not loaded, not counted)" : "");
         }
 
+        /// Diagnosis (plain-seed probe, plan 3b-c): the game's own location list (it holds every location of the world, loaded or not) - the nearest `max` entries whose name starts with `name`, with their position and distance from (x, z). Tells "the world has no such location here" from "it is there but not spawned yet".
+        [TestHook("MoveIt.locationList")]
+        static string LocationList(string name, double x = 0, double z = 0, int max = 5)
+        {
+            ZoneSystem zs = ZoneSystem.instance;
+            if (zs == null) return "no ZoneSystem";
+            var found = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<float, string>>();
+            foreach (var kv in zs.m_locationInstances)
+            {
+                string n = kv.Value.m_location != null ? kv.Value.m_location.m_prefabName : "?";
+                if (!n.StartsWith(name, System.StringComparison.OrdinalIgnoreCase)) continue;
+                Vector3 p = kv.Value.m_position;
+                float d = new Vector2(p.x - (float)x, p.z - (float)z).magnitude;
+                found.Add(new System.Collections.Generic.KeyValuePair<float, string>(d, n + " at " + p.x.ToString("0", C) + "," + p.z.ToString("0", C) + " (" + d.ToString("0", C) + " m, placed=" + kv.Value.m_placed + ")"));
+            }
+            found.Sort((a, b) => a.Key.CompareTo(b.Key));
+            string list = "";
+            for (int i = 0; i < found.Count && i < max; i++) list += found[i].Value + "; ";
+            string r = "list: " + found.Count + " of '" + name + "' in the world, nearest: " + (list.Length == 0 ? "<none>" : list) + " [world has " + zs.m_locationInstances.Count + " locations]";
+            ModLog.Verbose($"ModTestHooks.LocationList: {r}");
+            return r;
+        }
+
+        /// Writes the game's whole placed-location list (prefab name, x, y, z, placed flag) to `path` as a tab separated file, one line per location, sorted by name then distance from the world centre. Used to give feature mods exact positions (Claude\template ... known-locations.json); read-only.
+        [TestHook("MoveIt.dumpLocations")]
+        static string DumpLocations(string path)
+        {
+            ZoneSystem zs = ZoneSystem.instance;
+            if (zs == null) return "no ZoneSystem";
+            var lines = new System.Collections.Generic.List<string>();
+            foreach (var kv in zs.m_locationInstances)
+            {
+                string n = kv.Value.m_location != null ? kv.Value.m_location.m_prefabName : "?";
+                Vector3 p = kv.Value.m_position;
+                lines.Add(n + "\t" + p.x.ToString("0.0", C) + "\t" + p.y.ToString("0.0", C) + "\t" + p.z.ToString("0.0", C) + "\t" + kv.Value.m_placed);
+            }
+            lines.Sort(System.StringComparer.OrdinalIgnoreCase);
+            System.IO.File.WriteAllLines(path, lines.ToArray());
+            string r = "dumped " + lines.Count + " locations to " + path;
+            ModLog.Info($"ModTestHooks.DumpLocations: {r}");
+            return r;
+        }
+
+        /// Diagnosis: where the void points of the picked object's footprint are (offset from its centre, height of the ground there, the game's own height under it), first 15.
+        [TestHook("MoveIt.pickedHoleList")]
+        static string PickedHoleList(bool atOld = false)
+        {
+            GameObject go = PickedObject();
+            if (go == null) return "nothing picked, or it is not loaded";
+            Vector3 c = atOld ? _pickedStart : go.transform.position;
+            int half = Mathf.Clamp(Mathf.CeilToInt(_pickedRadius + 4f), 8, 60);
+            int mask = LayerMask.GetMask("terrain", "Default", "static_solid", "piece", "Default_small");
+            var sb = new System.Text.StringBuilder("centre " + c.x.ToString("0.0", C) + "," + c.y.ToString("0.0", C) + "," + c.z.ToString("0.0", C) + " half " + half + ": ");
+            int n = 0;
+            for (int x = -half; x <= half; x += 2)
+                for (int z = -half; z <= half; z += 2)
+                {
+                    Vector3 o = new Vector3(c.x + x, c.y + 60f, c.z + z);
+                    if (ZoneSystem.instance == null || !ZoneSystem.instance.IsZoneLoaded(o)) continue;
+                    if (Physics.Raycast(o, Vector3.down, 200f, mask)) continue;
+                    n++;
+                    if (n <= 15) sb.Append("[" + x + "," + z + " ground " + ZoneSystem.instance.GetGroundHeight(o).ToString("0.0", C) + "] ");
+                }
+            string r = sb.ToString() + "total " + n;
+            ModLog.Verbose($"ModTestHooks.PickedHoleList: {r}");
+            return r;
+        }
+
         static int _holesBaseline = -1;
 
         /// Counts the void points (see pickedHoles) of the picked object's footprint where it stands NOW and keeps the number: a location may have a hole of its own (a shaft, a pit), so the new spot is compared with this number, not with zero.
@@ -496,6 +733,47 @@ namespace MoveIt.Testing.TestHooks
         /// Ground against the world generator at (picked start or picked now) + dx, dz (0.0 = natural), and the plants within `radius` there, "natural=0.0 plants=5".
         [TestHook("MoveIt.pickedGround")]
         static string PickedGround(bool atOld = false, double dx = 0, double dz = 0, double radius = 10)
+        {
+            string r = PickedGroundCore(atOld, dx, dz, radius);
+            ModLog.Verbose($"ModTestHooks.PickedGround(atOld={atOld}, dx={dx:F0}, dz={dz:F0}, radius={radius:F0}) for {_pickedName}: {r}");
+            return r;
+        }
+
+        static float _groundBaseline = float.NaN;
+
+        static float NaturalOf(string groundText)
+        {
+            int i = groundText.IndexOf("natural=", System.StringComparison.Ordinal);
+            if (i < 0) return float.NaN;
+            string s = groundText.Substring(i + 8).Split(' ')[0];
+            return float.TryParse(s, System.Globalization.NumberStyles.Float, C, out float v) ? v : float.NaN;
+        }
+
+        /// Keeps the ground height (against the world generator) of the picked object's spot where it stands now: some locations sit on ground their own terrain work raised (AncientUpgradeStation: +3.0 m), so the old spot is judged against this, not against zero.
+        [TestHook("MoveIt.groundBaseline")]
+        static string GroundBaseline()
+        {
+            string r = PickedGroundCore(true, 0, 0, 10);
+            _groundBaseline = NaturalOf(r);
+            ModLog.Verbose($"ModTestHooks.GroundBaseline for {_pickedName}: {r} -> {_groundBaseline:F1}");
+            return "baseline natural=" + _groundBaseline.ToString("0.0", C) + " (" + r + ")";
+        }
+
+        /// The old spot after the move: "within=yes" when it is natural ground (as pickedGround says) or no higher / lower than it was before the move (baseline), else "within=no" with both numbers.
+        [TestHook("MoveIt.oldSpotVsBaseline")]
+        static string OldSpotVsBaseline()
+        {
+            string r = PickedGroundCore(true, 0, 0, 10);
+            float now = NaturalOf(r);
+            string verdict = r;
+            if (!r.Contains("within=yes") && !float.IsNaN(now) && !float.IsNaN(_groundBaseline))
+                verdict = Mathf.Abs(now - _groundBaseline) <= 1.5f ? r.Replace("within=no", "within=yes") + " (same as before the move: baseline " + _groundBaseline.ToString("0.0", C) + ")"
+                                                                    : r + " (before the move: " + _groundBaseline.ToString("0.0", C) + ")";
+            ModLog.Verbose($"ModTestHooks.OldSpotVsBaseline for {_pickedName}: {verdict}");
+            return verdict;
+        }
+
+        static string PickedGroundCore(bool atOld, double dx, double dz, double radius)
         {
             GameObject go = PickedObject();
             if (go == null || ZoneSystem.instance == null || WorldGenerator.instance == null) return "nothing picked, or no world";

@@ -1,8 +1,14 @@
 {
   "name": "move-spot-family-mistlands_dvergrtownentrance",
   "description": "Release gate, family Mistlands_DvergrTownEntrance (2 type(s) in the world): move Mistlands_DvergrTownEntrance1 at 8704,2368 (mistlands) with Level Ground on - one of each family proves the family.",
-  "timeout": 130,
+  "timeout": 220,
   "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "step 1: god mode state before anything else (read-only)"
+    },
     {
       "do": "hook",
       "name": "MoveIt.arena",

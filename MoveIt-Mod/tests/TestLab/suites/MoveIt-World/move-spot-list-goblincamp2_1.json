@@ -1,0 +1,84 @@
+{
+  "name": "move-spot-list-goblincamp2_1",
+  "description": "Diagnosis, moves nothing: list everything within 200 m of the map data position of GoblinCamp2_1 (-4737,6081) and the game's own definition of the name.",
+  "timeout": 220,
+  "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "step 1: god mode state before anything else (read-only)"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.arena",
+      "contains": "arena at",
+      "label": "start on the arena spot"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.teleportToLocation",
+      "args": {
+        "name": "GoblinCamp2_1",
+        "x": -4737,
+        "z": 6081
+      },
+      "contains": "teleporting",
+      "label": "go to GoblinCamp2_1 @ -4737,6081"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "god mode right after the teleport was sent (departure)"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.worldReady",
+        "expect": "true"
+      },
+      "timeout": 120
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "god mode after arrival (world ready)"
+    },
+    {
+      "do": "wait",
+      "seconds": 15
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.listAround",
+      "args": {
+        "radius": 200,
+        "name": "GoblinCamp2_1"
+      },
+      "contains": "listed",
+      "label": "list everything within 200 m of GoblinCamp2_1 @ -4737,6081 (nothing is moved)"
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "around GoblinCamp2_1 @ -4737,6081"
+    },
+    {
+      "do": "cleanArena"
+    }
+  ],
+  "asserts": [
+    {
+      "check": "hook",
+      "name": "kc.errorsThisTest",
+      "expect": "errors 0"
+    },
+    {
+      "check": "noErrors",
+      "source": "MoveIt"
+    }
+  ]
+}

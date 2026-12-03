@@ -3,6 +3,12 @@
   "description": "Move with Level Ground on: the new spot is levelled 4 m past the object on every side and the old spot gets its natural height and plants back (D-008, user 2026-12-01). Measured by height and plant count, shown by screenshots.",
   "timeout": 150,
   "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "step 1: god mode state before anything else (read-only)"
+    },
     { "do": "hook", "name": "MoveIt.arena", "contains": "arena at", "label": "start on the arena spot" },
     { "do": "hook", "name": "MoveIt.groundOps", "contains": "registered=True", "label": "the ground ops are made and registered" },
     { "do": "spawn", "prefab": "wood_floor", "dz": 3, "owner": "me", "as": "floor" },

@@ -1,8 +1,14 @@
 {
   "name": "move-spot-family-bearcave",
   "description": "Release gate, family BearCave (1 type(s) in the world): move BearCave at 1410,1274 (blackforest) with Level Ground on - one of each family proves the family.",
-  "timeout": 130,
+  "timeout": 220,
   "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "step 1: god mode state before anything else (read-only)"
+    },
     {
       "do": "hook",
       "name": "MoveIt.arena",

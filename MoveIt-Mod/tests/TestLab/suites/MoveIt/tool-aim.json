@@ -3,6 +3,12 @@
     "description":  "The held Move Tool's front beam (the glowing muzzle) points where the player looks. MoveIt.toolAim measures the beam in the player's own frame; the measurement is written into the test steps.",
     "timeout":  90,
     "steps":  [
+                  {
+                    "do": "hook",
+                    "name": "MoveIt.godState",
+                    "contains": "god=True",
+                    "label": "step 1: god mode state before anything else (read-only)"
+                  },
                   { "do": "hook", "name": "MoveIt.arena", "contains": "arena at", "label": "start on the arena spot" },
                   { "do": "wait", "seconds": 3 },
                   { "do": "hook", "name": "MoveIt.holdTool", "args": { "level": 1 }, "contains": "holding the Move Tool", "label": "hold the Move Tool" },

@@ -1,8 +1,14 @@
 {
   "name": "move-spot-ashlands-morgenhole3-1",
   "description": "Move MorgenHole3 at 571,-9664 (ashlands, seed TestWorld) with Level Ground on: new spot has no void, old spot is natural ground again; screenshots.",
-  "timeout": 130,
+  "timeout": 220,
   "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "step 1: god mode state before anything else (read-only)"
+    },
     {
       "do": "hook",
       "name": "MoveIt.arena",

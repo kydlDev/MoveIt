@@ -1,8 +1,14 @@
 {
   "name": "move-spot-family-dn_bossroom",
   "description": "Release gate, family DN_Bossroom (1 type(s) in the world): move DN_Bossroom at 5376,7936 (deepnorth) with Level Ground on - one of each family proves the family.",
-  "timeout": 130,
+  "timeout": 220,
   "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "step 1: god mode state before anything else (read-only)"
+    },
     {
       "do": "hook",
       "name": "MoveIt.arena",
@@ -26,7 +32,7 @@
         "name": "MoveIt.worldReady",
         "expect": "true"
       },
-      "timeout": 60
+      "timeout": 90
     },
     {
       "do": "wait",
@@ -57,102 +63,31 @@
     },
     {
       "do": "hook",
-      "name": "MoveIt.holesBaseline",
-      "contains": "baseline",
-      "label": "void points of DN_Bossroom @ 5376,7936 before the move"
-    },
-    {
-      "do": "hook",
-      "name": "MoveIt.pickedLook",
-      "args": {
-        "atOld": true,
-        "back": 40,
-        "height": 25
-      },
-      "contains": "looking",
-      "label": "view the old spot"
-    },
-    {
-      "do": "wait",
-      "seconds": 2
-    },
-    {
-      "do": "invoke",
-      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
-      "label": "BEFORE DN_Bossroom @ 5376,7936"
+      "name": "MoveIt.pickedIsDungeon",
+      "contains": "is a dungeon entrance",
+      "label": "DN_Bossroom is a dungeon entrance in the game data"
     },
     {
       "do": "hook",
       "name": "MoveIt.pickedMoveAway",
       "contains": "sent",
-      "label": "move DN_Bossroom @ 5376,7936 away with Level Ground on (tool level by tier)"
+      "label": "ask to move DN_Bossroom @ 5376,7936"
     },
     {
       "do": "wait",
-      "until": {
-        "check": "hook",
-        "name": "MoveIt.pickedMoved",
-        "expect": "moved"
-      },
-      "timeout": 30
+      "seconds": 4
     },
     {
       "do": "hook",
-      "name": "MoveIt.pickedLook",
-      "args": {
-        "atOld": false,
-        "back": 40,
-        "height": 25
-      },
-      "contains": "looking",
-      "label": "go to the new spot (so its zone is loaded)"
-    },
-    {
-      "do": "wait",
-      "seconds": 8
+      "name": "MoveIt.lastResult",
+      "contains": "dungeons and dungeon entrances are never moved",
+      "label": "the server refuses DN_Bossroom @ 5376,7936"
     },
     {
       "do": "hook",
-      "name": "MoveIt.holesVsBaseline",
-      "contains": "result ok",
-      "label": "new spot of DN_Bossroom @ 5376,7936: no more void than before the move"
-    },
-    {
-      "do": "invoke",
-      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
-      "label": "AFTER new spot DN_Bossroom @ 5376,7936"
-    },
-    {
-      "do": "hook",
-      "name": "MoveIt.pickedLook",
-      "args": {
-        "atOld": true,
-        "back": 40,
-        "height": 25
-      },
-      "contains": "looking",
-      "label": "go to the old spot"
-    },
-    {
-      "do": "wait",
-      "seconds": 8
-    },
-    {
-      "do": "hook",
-      "name": "MoveIt.pickedGround",
-      "args": {
-        "atOld": true,
-        "dx": 0,
-        "dz": 0,
-        "radius": 10
-      },
-      "contains": "within=yes",
-      "label": "old spot of DN_Bossroom @ 5376,7936: natural height back"
-    },
-    {
-      "do": "invoke",
-      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
-      "label": "AFTER old spot DN_Bossroom @ 5376,7936"
+      "name": "MoveIt.pickedOffset",
+      "expect": "0.0,0.0",
+      "label": "DN_Bossroom did not move"
     },
     {
       "do": "cleanArena"

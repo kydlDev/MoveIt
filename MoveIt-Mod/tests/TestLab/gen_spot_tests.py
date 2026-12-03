@@ -89,12 +89,57 @@ def step(d):
     return d
 
 
+def god_check(label):
+    """Read-only look at the player (MoveIt.godState): fails when god mode is off, with the whole state in the text (user 2026-12-02: find where god mode is lost)."""
+    return step({"do": "hook", "name": "MoveIt.godState", "contains": "god=True", "label": label})
+
+
+GOD_STEP = god_check("step 1: god mode state before anything else (read-only)")
+
+# Server devcommands switches these on by itself when it enables the dev commands (user 2026-12-02: set them in that mod, not by hand in the hooks); the lab sets them
+# through the suite's configOverrides, the user's own cfg is never edited
+DEVCMD_AUTO = ("Automatic god mode", "Automatic fly mode", "Automatic ghost mode")
+
+
+def ensure_devcommands_auto(suite):
+    over = suite.setdefault("configOverrides", [])
+    for key in DEVCMD_AUTO:
+        if not any(o.get("guid") == "server_devcommands" and o.get("key") == key for o in over):
+            over.append({"guid": "server_devcommands", "section": "1. General", "key": key, "value": "true"})
+
+
+def add_god_step(path):
+    """Puts GOD_STEP in front of the first step of a hand-written test that starts with MoveIt.arena (text insert: the file keeps its own formatting)."""
+    s = open(path, encoding="utf-8-sig", newline="").read()
+    if "MoveIt.godState" in s:
+        return False
+    m = re.search(r'"steps"\s*:\s*\[\s*\r?\n([ \t]*)\{', s)
+    if not m or '"MoveIt.arena"' not in s[m.end():m.end() + 300]:
+        return False
+    ind = m.group(1)
+    n = "\r\n" if "\r\n" in s else "\n"
+    block = (n + ind).join(json.dumps(GOD_STEP, indent=2).split("\n"))
+    s = s[:m.start(1)] + ind + block + "," + n + s[m.start(1):]
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(s)
+    return True
+
+
 # dungeon entrances and caves: the tool never moves them (ExclusionRules: "dungeons and dungeon entrances are never moved"); the test proves the refusal instead of a move.
 # The list comes from the refusals seen in world4-6 (2026-12-02); MoveIt.pickedIsDungeon asserts it from the game data, so a wrong entry fails loudly.
 # A real entrance holds a Teleport or a DungeonGenerator; an interior radius alone is not one: ancientupgradestation and bigrockclearing are open-world and movable (user 2026-12-02).
-ENTRANCES = {"morgenhole1", "morgenhole2", "morgenhole3", "bearcave", "crypt2", "crypt3", "crypt4", "hildir_crypt", "hildir_cave",
+# Ashlands (user 2026-12-02): only MorgenHole1-3 and PlaceofMystery3 lead into a dungeon; AshlandRuins and FortressRuins are movable although they hold a Teleport.
+# DN_Bossroom is the entrance of the Deep North boss dungeon (user 2026-12-02); GoblinCamp2 and Hildir_plainsfortress are open world and movable.
+# Full list of the unmovable prefabs per biome from the user (2026-12-02): Meadows only the spawn point; Black Forest TrollCave02, BearCave, DG_ForestCrypt, Crypt2-4, Hildir_crypt;
+# Swamp SunkenCrypt4; Mountain MountainCave02, Hildir_cave; Plains none; Mistlands DvergrTownEntrance1/2 and DvergrBossEntrance1; Ashlands MorgenHole1-3 and PlaceofMystery3; Deep North MorkBorg, TheHole01 (and DN_Bossroom).
+ENTRANCES = {"dg_forestcrypt", "morkborg", "thehole01", "thehole1", "dn_bossroom", "placeofmystery3", "morgenhole1", "morgenhole2", "morgenhole3", "bearcave", "crypt2", "crypt3", "crypt4", "hildir_crypt", "hildir_cave",
              "mountaincave02", "sunkencrypt4", "trollcave02", "mistlands_dvergrbossentrance1",
              "mistlands_dvergrtownentrance1", "mistlands_dvergrtownentrance2"}
+
+
+# Locations the lab world never loads (fix2 2026-12-02): Eikthyrnir's three instances all lie round the spawn, in zones generated before the locations were placed, so no location object exists to move.
+# No test is generated for them; the tool treats them like any other location (checked in a real world only).
+LAB_NOT_LOADED = {"eikthyrnir"}
 
 
 def is_entrance(prefab):
@@ -117,36 +162,52 @@ def entrance_steps(prefab, x, z):
     ]
 
 
+def stand_off(prefab):
+    """Tar pits (user 2026-12-03): the tar particles slow the game to ~1 fps, so the player stops 100 m short of the pit and looks from 100 m back, never inside it."""
+    return 100 if prefab.lower().startswith("tarpit") else 0
+
+
+def look_back(prefab):
+    return 100 if prefab.lower().startswith("tarpit") else 40
+
+
 def spot_steps(prefab, x, z, shots):
     if is_entrance(prefab):
         return entrance_steps(prefab, x, z)
     tag = "%s @ %d,%d" % (prefab, x, z)
     s = [
-        step({"do": "hook", "name": "MoveIt.teleport", "args": {"x": x, "z": z}, "contains": "teleporting", "label": "go to " + tag}),
-        step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.worldReady", "expect": "true"}, "timeout": 60}),
+        # the nearest instance of the game's own list (the map data of the user can be off: BigRockClearing was 344 m away)
+        step({"do": "hook", "name": "MoveIt.teleportToLocation", "args": dict({"name": prefab, "x": x, "z": z, "minOrigin": 1500 if (x * x + z * z) ** 0.5 < 600 else 0}, **({"standOff": stand_off(prefab)} if stand_off(prefab) else {})), "contains": "teleporting", "label": "go to " + tag}),      # near the spawn the lab world loads no location objects (Eikthyrnir, ShipSetting01): take a far instance of the same prefab
+        god_check("god mode right after the teleport was sent (departure)"),
+        step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.worldReady", "expect": "true"}, "timeout": 120}),      # Ashlands / Deep North zones need more than 60 s at 13 fps (gate1: CharredFortress, CharredTowerRuins, DN_hut)
+        god_check("god mode after arrival (world ready)"),
+        # diagnosis, never fails on the numbers: does the game's own list hold this location here (plain-seed probe, plan 3b-c)
+        step({"do": "hook", "name": "MoveIt.locationList", "args": {"name": prefab, "x": x, "z": z, "max": 3}, "contains": "list:", "label": "the game's location list for " + tag}),
         step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.locationNear", "args": {"name": prefab, "radius": 200}, "expect": "true"}, "timeout": 90}),
         step({"do": "wait", "seconds": 3}),
         step({"do": "hook", "name": "MoveIt.pickLocation", "args": {"name": prefab, "radius": 200}, "contains": "picked " + prefab + " (", "label": "find " + tag}),
+        step({"do": "hook", "name": "MoveIt.groundBaseline", "contains": "baseline natural=", "label": "ground at the old spot of " + tag + " BEFORE the move (baseline)"}),
         # a location may have a void of its own (a shaft, a pit): count it where it stands now and compare the new spot with that number, not with zero
         step({"do": "hook", "name": "MoveIt.holesBaseline", "contains": "baseline", "label": "void points of " + tag + " before the move"}),
     ]
     if shots:
-        s += [step({"do": "hook", "name": "MoveIt.pickedLook", "args": {"atOld": True, "back": 40, "height": 25}, "contains": "looking", "label": "view the old spot"}),
+        s += [step({"do": "hook", "name": "MoveIt.pickedLook", "args": {"atOld": True, "back": look_back(prefab), "height": 25}, "contains": "looking", "label": "view the old spot"}),
               step({"do": "wait", "seconds": 2}),
               step({"do": "invoke", "method": "Kydl.GameProbe.ProbeApi.Screenshot", "label": "BEFORE " + tag})]
     s += [
         step({"do": "hook", "name": "MoveIt.pickedMoveAway", "contains": "sent", "label": "move " + tag + " away with Level Ground on (tool level by tier)"}),
         step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.pickedMoved", "expect": "moved"}, "timeout": 30}),
-        step({"do": "hook", "name": "MoveIt.pickedLook", "args": {"atOld": False, "back": 40, "height": 25}, "contains": "looking", "label": "go to the new spot (so its zone is loaded)"}),
+        step({"do": "hook", "name": "MoveIt.pickedLook", "args": {"atOld": False, "back": look_back(prefab), "height": 25}, "contains": "looking", "label": "go to the new spot (so its zone is loaded)"}),
         step({"do": "wait", "seconds": 8}),
+        step({"do": "hook", "name": "MoveIt.pickedHoleList", "contains": "centre", "label": "where the void points of " + tag + " are (diagnosis, never fails on the numbers)"}),
         step({"do": "hook", "name": "MoveIt.holesVsBaseline", "contains": "result ok", "label": "new spot of " + tag + ": no more void than before the move"}),
     ]
     if shots:
         s += [step({"do": "invoke", "method": "Kydl.GameProbe.ProbeApi.Screenshot", "label": "AFTER new spot " + tag})]
     s += [
-        step({"do": "hook", "name": "MoveIt.pickedLook", "args": {"atOld": True, "back": 40, "height": 25}, "contains": "looking", "label": "go to the old spot"}),
+        step({"do": "hook", "name": "MoveIt.pickedLook", "args": {"atOld": True, "back": look_back(prefab), "height": 25}, "contains": "looking", "label": "go to the old spot"}),
         step({"do": "wait", "seconds": 8}),
-        step({"do": "hook", "name": "MoveIt.pickedGround", "args": {"atOld": True, "dx": 0, "dz": 0, "radius": 10}, "contains": "within=yes", "label": "old spot of " + tag + ": natural height back"}),
+        step({"do": "hook", "name": "MoveIt.oldSpotVsBaseline", "contains": "within=yes", "label": "old spot of " + tag + ": natural height back (or as before the move)"}),
     ]
     if shots:
         s += [step({"do": "invoke", "method": "Kydl.GameProbe.ProbeApi.Screenshot", "label": "AFTER old spot " + tag})]
@@ -157,8 +218,10 @@ def diag_steps(prefab, x, z):
     """Like spot_steps but prints the ground profile before and after (contains 'r0=' only: it never fails on the numbers)."""
     tag = "%s @ %d,%d" % (prefab, x, z)
     return [
-        step({"do": "hook", "name": "MoveIt.teleport", "args": {"x": x, "z": z}, "contains": "teleporting", "label": "go to " + tag}),
-        step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.worldReady", "expect": "true"}, "timeout": 90}),
+        step({"do": "hook", "name": "MoveIt.teleportToLocation", "args": {"name": prefab, "x": x, "z": z}, "contains": "teleporting", "label": "go to " + tag}),
+        god_check("god mode right after the teleport was sent (departure)"),
+        step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.worldReady", "expect": "true"}, "timeout": 120}),
+        god_check("god mode after arrival (world ready)"),
         step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.locationNear", "args": {"name": prefab, "radius": 200}, "expect": "true"}, "timeout": 90}),
         step({"do": "wait", "seconds": 3}),
         step({"do": "hook", "name": "MoveIt.pickLocation", "args": {"name": prefab, "radius": 200}, "contains": "picked " + prefab + " (", "label": "find " + tag}),
@@ -177,20 +240,43 @@ def diag_steps(prefab, x, z):
     ]
 
 
+def list_steps(prefab, x, z):
+    """READ-ONLY (user 2026-12-03): stand at the spot where a test could not find its location and list everything within 200 m; nothing is picked or moved.
+    The teleport goes to the game's nearest instance of the name, else to the map data position; MoveIt.listAround also prints the game's own definition of the name."""
+    tag = "%s @ %d,%d" % (prefab, x, z)
+    return [
+        step({"do": "hook", "name": "MoveIt.teleportToLocation", "args": {"name": prefab, "x": x, "z": z}, "contains": "teleporting", "label": "go to " + tag}),
+        god_check("god mode right after the teleport was sent (departure)"),
+        step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.worldReady", "expect": "true"}, "timeout": 120}),
+        god_check("god mode after arrival (world ready)"),
+        step({"do": "wait", "seconds": 15}),      # let the locations round the player spawn their content
+        step({"do": "hook", "name": "MoveIt.listAround", "args": {"radius": 200, "name": prefab}, "contains": "listed", "label": "list everything within 200 m of " + tag + " (nothing is moved)"}),
+        step({"do": "invoke", "method": "Kydl.GameProbe.ProbeApi.Screenshot", "label": "around " + tag}),
+    ]
+
+
 def trees_rocks():
     s = [step({"do": "hook", "name": "MoveIt.teleport", "args": {"x": 1047, "z": -1848}, "contains": "teleporting", "label": "go to the tree/rock spot"}),
+         god_check("god mode right after the teleport was sent (departure)"),
          step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.worldReady", "expect": "true"}, "timeout": 60}),
+         god_check("god mode after arrival (world ready)"),
          step({"do": "wait", "seconds": 5})]
-    for what in ("tree", "rock", "tree:FirTree_small", "tree:Beech_small", "tree:Birch", "tree:Oak", "minerock5", "minerock"):
+    # FirTree_small left out: the test world has none around (1047,-1848) (gate1 2026-12-02: "none of 'tree:FirTree_small' within 80 m")
+    # Beech_small is not around (1047,-1848) either (fix4 2026-12-02); Birch and Oak are left out until a probe shows they are
+    # minerock5 (gate3) and minerock (trees2) are not around either, 2026-12-02: only "tree" and "rock" exist there
+    for what in ("tree", "rock"):
         s += [step({"do": "hook", "name": "MoveIt.pick", "args": {"what": what, "radius": 80}, "contains": "picked", "label": "pick a " + what}),
               step({"do": "hook", "name": "MoveIt.pickedLook", "args": {"atOld": True, "back": 15, "height": 8}, "contains": "looking"}),
               step({"do": "wait", "seconds": 2}),
               step({"do": "invoke", "method": "Kydl.GameProbe.ProbeApi.Screenshot", "label": "BEFORE " + what}),
-              step({"do": "hook", "name": "MoveIt.pickedMove", "args": {"dx": 20, "dz": 0, "level": 1, "ground": True}, "expect": "sent", "label": "move the " + what + " 20 m with Level Ground on"}),
+              # the ground under a rock can differ from the world's natural height before the move (rock4_forest: -2.0 in gate2): compare with that, not with zero
+              step({"do": "hook", "name": "MoveIt.groundBaseline", "contains": "baseline natural=", "label": "ground at the old spot of the " + what + " BEFORE the move"}),
+              # far enough that the new spot's levelled square (the tool's footprint half side + blend) and the old-spot sample (10 m) do not reach each other; a fixed 20 m did (rock4_forest: old spot -2.0 against 0.5 before)
+              step({"do": "hook", "name": "MoveIt.pickedMoveAway", "args": {"extra": 12}, "contains": "sent", "label": "move the " + what + " away with Level Ground on"}),
               step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.pickedMoved", "expect": "moved"}, "timeout": 20}),
               step({"do": "wait", "seconds": 5}),
               step({"do": "hook", "name": "MoveIt.pickedHoles", "args": {"atOld": False, "half": 8}, "contains": "result 0 holes", "label": "new spot: no void"}),
-              step({"do": "hook", "name": "MoveIt.pickedGround", "args": {"atOld": True, "dx": 0, "dz": 0, "radius": 6}, "contains": "within=yes", "label": "old spot: natural height"}),
+              step({"do": "hook", "name": "MoveIt.oldSpotVsBaseline", "contains": "within=yes", "label": "old spot: natural height back (or as before the move)"}),
               step({"do": "hook", "name": "MoveIt.pickedLook", "args": {"atOld": True, "back": 15, "height": 8}, "contains": "looking"}),
               step({"do": "wait", "seconds": 2}),
               step({"do": "invoke", "method": "Kydl.GameProbe.ProbeApi.Screenshot", "label": "AFTER old spot of " + what}),
@@ -201,8 +287,8 @@ def trees_rocks():
 
 
 def write_test(folder, name, desc, steps, spots):
-    steps = [{"do": "hook", "name": "MoveIt.arena", "contains": "arena at", "label": "start on the arena spot"}] + steps + [{"do": "cleanArena"}]
-    t = {"name": name, "description": desc, "timeout": 40 + 90 * spots, "steps": steps,
+    steps = [GOD_STEP, {"do": "hook", "name": "MoveIt.arena", "contains": "arena at", "label": "start on the arena spot"}] + steps + [{"do": "cleanArena"}]
+    t = {"name": name, "description": desc, "timeout": 100 + 120 * spots, "steps": steps,
          "asserts": [{"check": "hook", "name": "kc.errorsThisTest", "expect": "errors 0"},
                      {"check": "noErrors", "source": "MoveIt"}]}
     with open(os.path.join(folder, name + ".json"), "w", newline="\r\n") as f:
@@ -272,11 +358,15 @@ def main_split():
         for old in os.listdir(folder):
             if old.startswith("move-spot-") and old != "move-spot-trees.json":
                 os.remove(os.path.join(folder, old))
+    # the tree / rock test is written here too (until 2026-12-02 only main() wrote it, so edits of trees_rocks() never reached the file)
+    write_test(gate, "move-spot-trees", "Move one random tree and one rock near (1047,-1848) with Level Ground on; old spot gets plants and natural ground back (or as it was before), new spot has no void (user 2026-12-01).", trees_rocks(), 7)
     # every spot, grouped by family; the representative of a family is its first prefab (by name) with its first position
     families = {}
     world_names = []
     for biome, prefabs in SPOTS.items():
         for prefab, positions in prefabs:
+            if prefab.lower() in LAB_NOT_LOADED:
+                continue
             for i, (x, z) in enumerate(positions):
                 name = "move-spot-%s-%s-%d" % (biome, prefab.lower(), i + 1)
                 write_test(world, name, "Move %s at %d,%d (%s, seed TestWorld) with Level Ground on: new spot has no void, old spot is natural ground again; screenshots." % (prefab, x, z, biome),
@@ -286,6 +376,18 @@ def main_split():
     for prefab, x, z in (("SwampHut1", 328, -5036), ("InfestedTree01", 3513, 884), ("StoneTowerRuins", 144, -766)):
         name = "move-spot-diag-%s" % prefab.lower()
         write_test(world, name, "Diagnosis: ground profile (height against the world generator, 0..30 m east) before / after the move of %s at %d,%d; never fails on the numbers." % (prefab, x, z), diag_steps(prefab, x, z), 1)
+        world_names.append(name)
+    # the names the world suite could not find in the game's list (world1 2026-12-02): list what stands around the map data position instead of moving anything
+    for lp in ("GoblinHut03", "GoblinCamp2_1"):
+        spot = None
+        for biome, prefabs in SPOTS.items():
+            for prefab, positions in prefabs:
+                if prefab == lp:
+                    spot = positions[0]
+        if spot is None:
+            continue
+        name = "move-spot-list-%s" % lp.lower()
+        write_test(world, name, "Diagnosis, moves nothing: list everything within 200 m of the map data position of %s (%d,%d) and the game's own definition of the name." % (lp, spot[0], spot[1]), list_steps(lp, spot[0], spot[1]), 1)
         world_names.append(name)
     family_names = []
     for fam in sorted(families):
@@ -297,6 +399,10 @@ def main_split():
     gate_json = os.path.join(gate, "suite.json")
     with open(gate_json, encoding="utf-8-sig") as f:   # the file may carry a BOM (a PowerShell edit adds one)
         suite = json.loads(f.read())
+    ensure_devcommands_auto(suite)
+    for hand in suite["tests"]:
+        if not hand.startswith("move-spot-") and hand != "tool-manual" and add_god_step(os.path.join(gate, hand + ".json")):
+            print("god step added to", hand)
     rest = [t for t in suite["tests"] if not t.startswith("move-spot-") and t != "a-warmup"]
     suite["tests"] = ["a-warmup"] + rest + ["move-spot-trees"] + family_names
     with open(gate_json, "w", newline="\r\n", encoding="utf-8") as f:

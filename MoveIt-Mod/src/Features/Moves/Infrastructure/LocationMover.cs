@@ -34,8 +34,16 @@ namespace MoveIt.Features.Moves.Infrastructure
         /// <summary>True when the loaded location object holds a teleport into a dungeon or a dungeon generator (the real marks of a dungeon entrance, D-020); an interior radius alone does not count.</summary>
         internal static bool HoldsDungeon(GameObject loaded)
         {
-            bool dungeon = loaded != null && (loaded.GetComponentsInChildren<Teleport>(true).Length > 0 || loaded.GetComponentsInChildren<DungeonGenerator>(true).Length > 0);
-            ModLog.Verbose($"LocationMover.HoldsDungeon({(loaded != null ? loaded.name : "<null>")}): {dungeon}");
+            Teleport[] tps = loaded != null ? loaded.GetComponentsInChildren<Teleport>(true) : new Teleport[0];
+            DungeonGenerator[] gens = loaded != null ? loaded.GetComponentsInChildren<DungeonGenerator>(true) : new DungeonGenerator[0];
+            // Only a Teleport is the way in: every real entrance (crypts, caves, MorgenHole, boss rooms) holds two. A DungeonGenerator alone also builds open-air places in place:
+            // CampRadial (goblin camps, Ashlands ruins) and even the Dungeon algorithm in Hildir_plainsfortress, which has no teleport (user 2026-12-02: all of those are movable).
+            string algos = "";
+            foreach (DungeonGenerator g in gens) algos += g.m_algorithm + " ";
+            bool dungeon = tps.Length > 0;
+            string names = "algorithms=" + algos + ", teleportObjects=";
+            foreach (Teleport t in tps) names += t.gameObject.name + "(" + (t.transform.parent != null ? t.transform.parent.name : "-") + ") ";
+            ModLog.Verbose($"LocationMover.HoldsDungeon({(loaded != null ? loaded.name : "<null>")}): {dungeon} [teleports={tps.Length}, generators={gens.Length}, {names}]");
             return dungeon;
         }
 

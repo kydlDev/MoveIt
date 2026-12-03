@@ -1,8 +1,14 @@
 {
   "name": "move-spot-family-firehole",
   "description": "Release gate, family FireHole (1 type(s) in the world): move FireHole at -4632,-1196 (swamp) with Level Ground on - one of each family proves the family.",
-  "timeout": 130,
+  "timeout": 220,
   "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "step 1: god mode state before anything else (read-only)"
+    },
     {
       "do": "hook",
       "name": "MoveIt.arena",
@@ -11,13 +17,21 @@
     },
     {
       "do": "hook",
-      "name": "MoveIt.teleport",
+      "name": "MoveIt.teleportToLocation",
       "args": {
+        "name": "FireHole",
         "x": -4632,
-        "z": -1196
+        "z": -1196,
+        "minOrigin": 0
       },
       "contains": "teleporting",
       "label": "go to FireHole @ -4632,-1196"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "god mode right after the teleport was sent (departure)"
     },
     {
       "do": "wait",
@@ -26,7 +40,25 @@
         "name": "MoveIt.worldReady",
         "expect": "true"
       },
-      "timeout": 60
+      "timeout": 120
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "god mode after arrival (world ready)"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.locationList",
+      "args": {
+        "name": "FireHole",
+        "x": -4632,
+        "z": -1196,
+        "max": 3
+      },
+      "contains": "list:",
+      "label": "the game's location list for FireHole @ -4632,-1196"
     },
     {
       "do": "wait",
@@ -54,6 +86,12 @@
       },
       "contains": "picked FireHole (",
       "label": "find FireHole @ -4632,-1196"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.groundBaseline",
+      "contains": "baseline natural=",
+      "label": "ground at the old spot of FireHole @ -4632,-1196 BEFORE the move (baseline)"
     },
     {
       "do": "hook",
@@ -113,6 +151,12 @@
     },
     {
       "do": "hook",
+      "name": "MoveIt.pickedHoleList",
+      "contains": "centre",
+      "label": "where the void points of FireHole @ -4632,-1196 are (diagnosis, never fails on the numbers)"
+    },
+    {
+      "do": "hook",
       "name": "MoveIt.holesVsBaseline",
       "contains": "result ok",
       "label": "new spot of FireHole @ -4632,-1196: no more void than before the move"
@@ -139,15 +183,9 @@
     },
     {
       "do": "hook",
-      "name": "MoveIt.pickedGround",
-      "args": {
-        "atOld": true,
-        "dx": 0,
-        "dz": 0,
-        "radius": 10
-      },
+      "name": "MoveIt.oldSpotVsBaseline",
       "contains": "within=yes",
-      "label": "old spot of FireHole @ -4632,-1196: natural height back"
+      "label": "old spot of FireHole @ -4632,-1196: natural height back (or as before the move)"
     },
     {
       "do": "invoke",

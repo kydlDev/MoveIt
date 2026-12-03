@@ -1,8 +1,14 @@
 {
   "name": "move-spot-meadows-woodhouse2-1",
   "description": "Move WoodHouse2 at -2378,-1551 (meadows, seed TestWorld) with Level Ground on: new spot has no void, old spot is natural ground again; screenshots.",
-  "timeout": 130,
+  "timeout": 220,
   "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "step 1: god mode state before anything else (read-only)"
+    },
     {
       "do": "hook",
       "name": "MoveIt.arena",
@@ -11,13 +17,21 @@
     },
     {
       "do": "hook",
-      "name": "MoveIt.teleport",
+      "name": "MoveIt.teleportToLocation",
       "args": {
+        "name": "WoodHouse2",
         "x": -2378,
-        "z": -1551
+        "z": -1551,
+        "minOrigin": 0
       },
       "contains": "teleporting",
       "label": "go to WoodHouse2 @ -2378,-1551"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "god mode right after the teleport was sent (departure)"
     },
     {
       "do": "wait",
@@ -26,7 +40,25 @@
         "name": "MoveIt.worldReady",
         "expect": "true"
       },
-      "timeout": 60
+      "timeout": 120
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "god mode after arrival (world ready)"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.locationList",
+      "args": {
+        "name": "WoodHouse2",
+        "x": -2378,
+        "z": -1551,
+        "max": 3
+      },
+      "contains": "list:",
+      "label": "the game's location list for WoodHouse2 @ -2378,-1551"
     },
     {
       "do": "wait",
@@ -54,6 +86,12 @@
       },
       "contains": "picked WoodHouse2 (",
       "label": "find WoodHouse2 @ -2378,-1551"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.groundBaseline",
+      "contains": "baseline natural=",
+      "label": "ground at the old spot of WoodHouse2 @ -2378,-1551 BEFORE the move (baseline)"
     },
     {
       "do": "hook",
@@ -113,6 +151,12 @@
     },
     {
       "do": "hook",
+      "name": "MoveIt.pickedHoleList",
+      "contains": "centre",
+      "label": "where the void points of WoodHouse2 @ -2378,-1551 are (diagnosis, never fails on the numbers)"
+    },
+    {
+      "do": "hook",
       "name": "MoveIt.holesVsBaseline",
       "contains": "result ok",
       "label": "new spot of WoodHouse2 @ -2378,-1551: no more void than before the move"
@@ -139,15 +183,9 @@
     },
     {
       "do": "hook",
-      "name": "MoveIt.pickedGround",
-      "args": {
-        "atOld": true,
-        "dx": 0,
-        "dz": 0,
-        "radius": 10
-      },
+      "name": "MoveIt.oldSpotVsBaseline",
       "contains": "within=yes",
-      "label": "old spot of WoodHouse2 @ -2378,-1551: natural height back"
+      "label": "old spot of WoodHouse2 @ -2378,-1551: natural height back (or as before the move)"
     },
     {
       "do": "invoke",

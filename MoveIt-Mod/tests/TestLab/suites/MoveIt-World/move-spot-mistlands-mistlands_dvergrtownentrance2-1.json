@@ -1,8 +1,14 @@
 {
   "name": "move-spot-mistlands-mistlands_dvergrtownentrance2-1",
   "description": "Move Mistlands_DvergrTownEntrance2 at 8832,-2176 (mistlands, seed TestWorld) with Level Ground on: new spot has no void, old spot is natural ground again; screenshots.",
-  "timeout": 130,
+  "timeout": 220,
   "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "step 1: god mode state before anything else (read-only)"
+    },
     {
       "do": "hook",
       "name": "MoveIt.arena",

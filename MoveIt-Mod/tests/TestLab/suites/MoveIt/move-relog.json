@@ -3,6 +3,12 @@
   "description": "A moved piece stays at its new spot after logging out and back in, and a reset after the relog still finds the original spot (T-006 c, history per world, D-030)",
   "timeout": 120,
   "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "step 1: god mode state before anything else (read-only)"
+    },
     { "do": "hook", "name": "MoveIt.arena", "contains": "arena at", "label": "start on the arena spot" },
     { "do": "spawn", "prefab": "wood_floor", "dz": 3, "owner": "me", "as": "floor", "keep": true },
     { "do": "hook", "name": "MoveIt.mark", "args": { "target": "floor" }, "label": "remember the start spot" },

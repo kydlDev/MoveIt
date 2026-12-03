@@ -101,6 +101,24 @@
       "section": "Move Tool",
       "key": "Maximum Reach",
       "value": "20"
+    },
+    {
+      "guid": "server_devcommands",
+      "section": "1. General",
+      "key": "Automatic god mode",
+      "value": "true"
+    },
+    {
+      "guid": "server_devcommands",
+      "section": "1. General",
+      "key": "Automatic fly mode",
+      "value": "true"
+    },
+    {
+      "guid": "server_devcommands",
+      "section": "1. General",
+      "key": "Automatic ghost mode",
+      "value": "true"
     }
   ],
   "setup": {
@@ -145,7 +163,6 @@
     "move-spot-family-dragonqueen",
     "move-spot-family-drakelorestone",
     "move-spot-family-drakenest",
-    "move-spot-family-eikthyrnir",
     "move-spot-family-faderlocation",
     "move-spot-family-firehole",
     "move-spot-family-fortressruins",

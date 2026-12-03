@@ -1,8 +1,14 @@
 {
   "name": "move-spot-plains-tarpit2-1",
   "description": "Move TarPit2 at -3775,3652 (plains, seed TestWorld) with Level Ground on: new spot has no void, old spot is natural ground again; screenshots.",
-  "timeout": 130,
+  "timeout": 220,
   "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "step 1: god mode state before anything else (read-only)"
+    },
     {
       "do": "hook",
       "name": "MoveIt.arena",
@@ -11,13 +17,22 @@
     },
     {
       "do": "hook",
-      "name": "MoveIt.teleport",
+      "name": "MoveIt.teleportToLocation",
       "args": {
+        "name": "TarPit2",
         "x": -3775,
-        "z": 3652
+        "z": 3652,
+        "minOrigin": 0,
+        "standOff": 100
       },
       "contains": "teleporting",
       "label": "go to TarPit2 @ -3775,3652"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "god mode right after the teleport was sent (departure)"
     },
     {
       "do": "wait",
@@ -26,7 +41,25 @@
         "name": "MoveIt.worldReady",
         "expect": "true"
       },
-      "timeout": 60
+      "timeout": 120
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "god mode after arrival (world ready)"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.locationList",
+      "args": {
+        "name": "TarPit2",
+        "x": -3775,
+        "z": 3652,
+        "max": 3
+      },
+      "contains": "list:",
+      "label": "the game's location list for TarPit2 @ -3775,3652"
     },
     {
       "do": "wait",
@@ -57,6 +90,12 @@
     },
     {
       "do": "hook",
+      "name": "MoveIt.groundBaseline",
+      "contains": "baseline natural=",
+      "label": "ground at the old spot of TarPit2 @ -3775,3652 BEFORE the move (baseline)"
+    },
+    {
+      "do": "hook",
       "name": "MoveIt.holesBaseline",
       "contains": "baseline",
       "label": "void points of TarPit2 @ -3775,3652 before the move"
@@ -66,7 +105,7 @@
       "name": "MoveIt.pickedLook",
       "args": {
         "atOld": true,
-        "back": 40,
+        "back": 100,
         "height": 25
       },
       "contains": "looking",
@@ -101,7 +140,7 @@
       "name": "MoveIt.pickedLook",
       "args": {
         "atOld": false,
-        "back": 40,
+        "back": 100,
         "height": 25
       },
       "contains": "looking",
@@ -110,6 +149,12 @@
     {
       "do": "wait",
       "seconds": 8
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedHoleList",
+      "contains": "centre",
+      "label": "where the void points of TarPit2 @ -3775,3652 are (diagnosis, never fails on the numbers)"
     },
     {
       "do": "hook",
@@ -127,7 +172,7 @@
       "name": "MoveIt.pickedLook",
       "args": {
         "atOld": true,
-        "back": 40,
+        "back": 100,
         "height": 25
       },
       "contains": "looking",
@@ -139,15 +184,9 @@
     },
     {
       "do": "hook",
-      "name": "MoveIt.pickedGround",
-      "args": {
-        "atOld": true,
-        "dx": 0,
-        "dz": 0,
-        "radius": 10
-      },
+      "name": "MoveIt.oldSpotVsBaseline",
       "contains": "within=yes",
-      "label": "old spot of TarPit2 @ -3775,3652: natural height back"
+      "label": "old spot of TarPit2 @ -3775,3652: natural height back (or as before the move)"
     },
     {
       "do": "invoke",

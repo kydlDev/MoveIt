@@ -1,8 +1,14 @@
 {
   "name": "move-spot-diag-stonetowerruins",
   "description": "Diagnosis: ground profile (height against the world generator, 0..30 m east) before / after the move of StoneTowerRuins at 144,-766; never fails on the numbers.",
-  "timeout": 130,
+  "timeout": 220,
   "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "step 1: god mode state before anything else (read-only)"
+    },
     {
       "do": "hook",
       "name": "MoveIt.arena",
@@ -11,13 +17,20 @@
     },
     {
       "do": "hook",
-      "name": "MoveIt.teleport",
+      "name": "MoveIt.teleportToLocation",
       "args": {
+        "name": "StoneTowerRuins",
         "x": 144,
         "z": -766
       },
       "contains": "teleporting",
       "label": "go to StoneTowerRuins @ 144,-766"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "god mode right after the teleport was sent (departure)"
     },
     {
       "do": "wait",
@@ -26,7 +39,13 @@
         "name": "MoveIt.worldReady",
         "expect": "true"
       },
-      "timeout": 90
+      "timeout": 120
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "god mode after arrival (world ready)"
     },
     {
       "do": "wait",

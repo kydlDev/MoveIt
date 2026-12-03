@@ -3,6 +3,12 @@
   "description": "A player-built piece moves through the real client path, undo steps back, reset returns to the original spot and clears the steps (T-006 b/d, D-009, D-024, D-028)",
   "timeout": 90,
   "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "step 1: god mode state before anything else (read-only)"
+    },
     { "do": "hook", "name": "MoveIt.arena", "contains": "arena at", "label": "start on the arena spot" },
     { "do": "spawn", "prefab": "wood_floor", "dz": 3, "owner": "me", "as": "floor" },
     { "do": "hook", "name": "MoveIt.mark", "args": { "target": "floor" }, "label": "remember the start spot" },

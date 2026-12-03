@@ -1,0 +1,84 @@
+{
+  "name": "move-spot-list-goblinhut03",
+  "description": "Diagnosis, moves nothing: list everything within 200 m of the map data position of GoblinHut03 (-4804,6284) and the game's own definition of the name.",
+  "timeout": 220,
+  "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "step 1: god mode state before anything else (read-only)"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.arena",
+      "contains": "arena at",
+      "label": "start on the arena spot"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.teleportToLocation",
+      "args": {
+        "name": "GoblinHut03",
+        "x": -4804,
+        "z": 6284
+      },
+      "contains": "teleporting",
+      "label": "go to GoblinHut03 @ -4804,6284"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "god mode right after the teleport was sent (departure)"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.worldReady",
+        "expect": "true"
+      },
+      "timeout": 120
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "god mode after arrival (world ready)"
+    },
+    {
+      "do": "wait",
+      "seconds": 15
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.listAround",
+      "args": {
+        "radius": 200,
+        "name": "GoblinHut03"
+      },
+      "contains": "listed",
+      "label": "list everything within 200 m of GoblinHut03 @ -4804,6284 (nothing is moved)"
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "around GoblinHut03 @ -4804,6284"
+    },
+    {
+      "do": "cleanArena"
+    }
+  ],
+  "asserts": [
+    {
+      "check": "hook",
+      "name": "kc.errorsThisTest",
+      "expect": "errors 0"
+    },
+    {
+      "check": "noErrors",
+      "source": "MoveIt"
+    }
+  ]
+}

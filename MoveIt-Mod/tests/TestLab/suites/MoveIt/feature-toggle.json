@@ -5,6 +5,12 @@
   "steps": [
     {
       "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "step 1: god mode state before anything else (read-only)"
+    },
+    {
+      "do": "hook",
       "name": "MoveIt.arena",
       "contains": "arena at",
       "label": "start on the arena spot"

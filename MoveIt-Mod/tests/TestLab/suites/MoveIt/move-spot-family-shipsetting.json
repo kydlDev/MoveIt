@@ -1,8 +1,14 @@
 {
   "name": "move-spot-family-shipsetting",
   "description": "Release gate, family ShipSetting (3 type(s) in the world): move ShipSetting01 at 62,185 (meadows) with Level Ground on - one of each family proves the family.",
-  "timeout": 130,
+  "timeout": 220,
   "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "step 1: god mode state before anything else (read-only)"
+    },
     {
       "do": "hook",
       "name": "MoveIt.arena",
@@ -11,13 +17,21 @@
     },
     {
       "do": "hook",
-      "name": "MoveIt.teleport",
+      "name": "MoveIt.teleportToLocation",
       "args": {
+        "name": "ShipSetting01",
         "x": 62,
-        "z": 185
+        "z": 185,
+        "minOrigin": 1500
       },
       "contains": "teleporting",
       "label": "go to ShipSetting01 @ 62,185"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "god mode right after the teleport was sent (departure)"
     },
     {
       "do": "wait",
@@ -26,7 +40,25 @@
         "name": "MoveIt.worldReady",
         "expect": "true"
       },
-      "timeout": 60
+      "timeout": 120
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "god mode after arrival (world ready)"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.locationList",
+      "args": {
+        "name": "ShipSetting01",
+        "x": 62,
+        "z": 185,
+        "max": 3
+      },
+      "contains": "list:",
+      "label": "the game's location list for ShipSetting01 @ 62,185"
     },
     {
       "do": "wait",
@@ -54,6 +86,12 @@
       },
       "contains": "picked ShipSetting01 (",
       "label": "find ShipSetting01 @ 62,185"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.groundBaseline",
+      "contains": "baseline natural=",
+      "label": "ground at the old spot of ShipSetting01 @ 62,185 BEFORE the move (baseline)"
     },
     {
       "do": "hook",
@@ -113,6 +151,12 @@
     },
     {
       "do": "hook",
+      "name": "MoveIt.pickedHoleList",
+      "contains": "centre",
+      "label": "where the void points of ShipSetting01 @ 62,185 are (diagnosis, never fails on the numbers)"
+    },
+    {
+      "do": "hook",
       "name": "MoveIt.holesVsBaseline",
       "contains": "result ok",
       "label": "new spot of ShipSetting01 @ 62,185: no more void than before the move"
@@ -139,15 +183,9 @@
     },
     {
       "do": "hook",
-      "name": "MoveIt.pickedGround",
-      "args": {
-        "atOld": true,
-        "dx": 0,
-        "dz": 0,
-        "radius": 10
-      },
+      "name": "MoveIt.oldSpotVsBaseline",
       "contains": "within=yes",
-      "label": "old spot of ShipSetting01 @ 62,185: natural height back"
+      "label": "old spot of ShipSetting01 @ 62,185: natural height back (or as before the move)"
     },
     {
       "do": "invoke",

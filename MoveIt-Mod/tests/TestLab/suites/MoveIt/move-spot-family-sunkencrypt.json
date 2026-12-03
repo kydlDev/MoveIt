@@ -1,8 +1,14 @@
 {
   "name": "move-spot-family-sunkencrypt",
   "description": "Release gate, family SunkenCrypt (1 type(s) in the world): move SunkenCrypt4 at 5254,1153 (swamp) with Level Ground on - one of each family proves the family.",
-  "timeout": 130,
+  "timeout": 220,
   "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "step 1: god mode state before anything else (read-only)"
+    },
     {
       "do": "hook",
       "name": "MoveIt.arena",

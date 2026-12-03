@@ -1,8 +1,14 @@
 {
   "name": "move-spot-family-crypt",
   "description": "Release gate, family Crypt (3 type(s) in the world): move Crypt2 at 1142,2169 (blackforest) with Level Ground on - one of each family proves the family.",
-  "timeout": 130,
+  "timeout": 220,
   "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "contains": "god=True",
+      "label": "step 1: god mode state before anything else (read-only)"
+    },
     {
       "do": "hook",
       "name": "MoveIt.arena",

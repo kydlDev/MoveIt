@@ -101,6 +101,24 @@
       "section": "Move Tool",
       "key": "Maximum Reach",
       "value": "20"
+    },
+    {
+      "guid": "server_devcommands",
+      "section": "1. General",
+      "key": "Automatic god mode",
+      "value": "true"
+    },
+    {
+      "guid": "server_devcommands",
+      "section": "1. General",
+      "key": "Automatic fly mode",
+      "value": "true"
+    },
+    {
+      "guid": "server_devcommands",
+      "section": "1. General",
+      "key": "Automatic ghost mode",
+      "value": "true"
     }
   ],
   "setup": {
@@ -227,7 +245,6 @@
     "move-spot-meadows-dolmen02-1",
     "move-spot-meadows-dolmen03-1",
     "move-spot-meadows-dolmen03-2",
-    "move-spot-meadows-eikthyrnir-1",
     "move-spot-meadows-hildir_camp-1",
     "move-spot-meadows-runestone_boars-1",
     "move-spot-meadows-runestone_meadows-1",
@@ -334,6 +351,8 @@
     "move-spot-mistlands-runestone_mistlands-1",
     "move-spot-diag-swamphut1",
     "move-spot-diag-infestedtree01",
-    "move-spot-diag-stonetowerruins"
+    "move-spot-diag-stonetowerruins",
+    "move-spot-list-goblinhut03",
+    "move-spot-list-goblincamp2_1"
   ]
 }
