@@ -7,7 +7,8 @@
       "do": "hook",
       "name": "MoveIt.godState",
       "regex": "^god=True, .*dead=False, .*$",
-      "label": "step 1: god mode state before anything else (read-only)"
+      "label": "step 1: god mode state before anything else (read-only)",
+      "stop": true
     },
     { "do": "hook", "name": "MoveIt.arena", "contains": "arena at", "label": "start on the arena spot" },
     { "do": "hook", "name": "MoveIt.groundOps", "contains": "registered=True", "label": "the ground ops are made and registered" },

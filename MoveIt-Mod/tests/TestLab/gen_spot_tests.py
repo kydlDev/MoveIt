@@ -94,7 +94,7 @@ def god_check(label):
     return step({"do": "hook", "name": "MoveIt.godState", "regex": "^god=True, .*dead=False, .*$", "label": label})
 
 
-GOD_STEP = god_check("step 1: god mode state before anything else (read-only)")
+GOD_STEP = dict(god_check("step 1: god mode state before anything else (read-only)"), stop=True)   # a dead player stops the test at once (Claude-Agent-4 once1: DrakesTestLab's "Test state reset" sometimes kills the player; without stop the test waited 120 s at worldReady)
 
 # Server devcommands switches these on by itself when it enables the dev commands (user 2026-12-02: set them in that mod, not by hand in the hooks); the lab sets them
 # through the suite's configOverrides, the user's own cfg is never edited
