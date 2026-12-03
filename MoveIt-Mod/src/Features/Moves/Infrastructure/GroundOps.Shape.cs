@@ -64,8 +64,10 @@ namespace MoveIt.Features.Moves.Infrastructure
                         if (weight >= 1f) { samples.MinA = Mathf.Min(samples.MinA, a); samples.MaxA = Mathf.Max(samples.MaxA, a); }
                     }
             }
-            ModLog.Verbose($"GroundOps.SampleShape(from={from:F1}, to={to:F1}, yaw={yawDelta:F0}, half={half}): {samples.Cells.Count} point(s), edit range {samples.MinA:F2}..{samples.MaxA:F2} before the object's height");
-            return samples.Cells.Count > 0 ? samples : null;
+            int expected = (int)(0.95f * (2 * half - 2) * (2 * half - 2));      // ground points of the square that get a weight; fewer means a tile around the new spot is not loaded
+            bool complete = samples.Cells.Count >= expected && samples.Cells.Count > 0;
+            ModLog.Verbose($"GroundOps.SampleShape(from={from:F1}, to={to:F1}, yaw={yawDelta:F0}, half={half}): {maps.Count} tile(s) found, {samples.Cells.Count} of about {expected} point(s), complete={complete}, edit range {samples.MinA:F2}..{samples.MaxA:F2} before the object's height");
+            return complete ? samples : null;
         }
 
         /// <summary>Whether the shape fits at the object's new height (the game keeps edits within 8 m of the natural ground). Expected outcome: true when every footprint point fits at <paramref name="newY"/>.</summary>

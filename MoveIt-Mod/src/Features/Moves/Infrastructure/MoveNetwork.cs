@@ -171,12 +171,14 @@ namespace MoveIt.Features.Moves.Infrastructure
                 List<ZNetView> parts = LocationMover.Parts(zdo, LocationMover.ZoneLocationOf(zdo)?.m_exteriorRadius ?? 20f);
                 Vector3 from = zdo.GetPosition(), to = PoseConvert.Position(requested);
                 GroundOps.ShapeSamples shape = GroundOps.SampleShape(from, to, YawChange(PoseConvert.From(from, zdo.GetRotation()), requested), FootprintHalfSide(zdo, parts));
-                if (shape != null && !GroundOps.ShapeFits(shape, to.y)) reason = GroundShapeReason;
+                if (shape == null) reason = GroundNotLoadedReason;      // the ground cannot be checked, and a bad spot would collapse the pieces
+                else if (!GroundOps.ShapeFits(shape, to.y)) reason = GroundShapeReason;
             }
             ModLog.Verbose($"MoveNetwork.GroundShapeRefused(op={op}, kind={kind}, levelGround={levelGround}): reason={reason ?? "<none>"}");
             return reason != null;
         }
 
+        const string GroundNotLoadedReason = "the ground there is not loaded yet: move closer";
         const string GroundShapeReason = "the ground there is too different: this place cannot keep its ground within 8 m of the natural height";
 
         /// <summary>Reads the game into MoveFacts and runs the pipeline. Expected outcome: the pipeline's response (or a rejection when the object is gone).</summary>
