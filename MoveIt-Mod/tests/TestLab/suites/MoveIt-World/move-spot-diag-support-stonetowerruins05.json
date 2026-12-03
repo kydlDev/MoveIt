@@ -1,0 +1,232 @@
+{
+  "name": "move-spot-diag-support-stonetowerruins05",
+  "description": "Diagnosis (never fails on the numbers): support, height above ground and health of every piece of StoneTowerRuins05 at 2492,-3832 before the move, right after, +10 s and after the reset (T-006i NEXT 3).",
+  "timeout": 220,
+  "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "regex": "^god=True, .*dead=False, .*$",
+      "label": "step 1: god mode state before anything else (read-only)"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.arena",
+      "contains": "arena at",
+      "label": "start on the arena spot"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.teleportToLocation",
+      "args": {
+        "name": "StoneTowerRuins05",
+        "x": 2492,
+        "z": -3832,
+        "minOrigin": 0
+      },
+      "contains": "teleporting",
+      "label": "go to StoneTowerRuins05 @ 2492,-3832"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "regex": "^god=True, .*dead=False, .*$",
+      "label": "god mode right after the teleport was sent (departure)"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.worldReady",
+        "expect": "true"
+      },
+      "timeout": 120
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "regex": "^god=True, .*dead=False, .*$",
+      "label": "god mode after arrival (world ready)"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.locationNear",
+        "args": {
+          "name": "StoneTowerRuins05",
+          "radius": 200
+        },
+        "expect": "true"
+      },
+      "timeout": 90
+    },
+    {
+      "do": "wait",
+      "seconds": 5
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickLocation",
+      "args": {
+        "name": "StoneTowerRuins05",
+        "radius": 200
+      },
+      "contains": "picked StoneTowerRuins05 (",
+      "label": "find StoneTowerRuins05 @ 2492,-3832"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedSupport",
+      "args": {
+        "atOld": true,
+        "baseline": true
+      },
+      "contains": "pieces=",
+      "label": "pieces BEFORE the move (baseline) of StoneTowerRuins05 @ 2492,-3832"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 40,
+        "height": 25
+      },
+      "contains": "looking",
+      "label": "view the old spot"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "BEFORE StoneTowerRuins05 @ 2492,-3832"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedMoveAway",
+      "contains": "sent",
+      "label": "move StoneTowerRuins05 @ 2492,-3832 away with Level Ground on"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.pickedMoved",
+        "expect": "moved"
+      },
+      "timeout": 30
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": false,
+        "back": 40,
+        "height": 25
+      },
+      "contains": "looking",
+      "label": "go to the new spot"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedSupport",
+      "args": {
+        "atOld": false,
+        "baseline": false
+      },
+      "contains": "pieces=",
+      "label": "pieces right AFTER the move of StoneTowerRuins05 @ 2492,-3832"
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER 2 s new spot StoneTowerRuins05 @ 2492,-3832"
+    },
+    {
+      "do": "wait",
+      "seconds": 10
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedSupport",
+      "args": {
+        "atOld": false,
+        "baseline": false
+      },
+      "contains": "pieces=",
+      "label": "pieces +10 s after the move of StoneTowerRuins05 @ 2492,-3832"
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER 12 s new spot StoneTowerRuins05 @ 2492,-3832"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedReset",
+      "contains": "sent",
+      "label": "reset StoneTowerRuins05 @ 2492,-3832 to its original spot"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.pickedHome",
+        "contains": "home d="
+      },
+      "timeout": 30
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 40,
+        "height": 25
+      },
+      "contains": "looking",
+      "label": "view the original spot again"
+    },
+    {
+      "do": "wait",
+      "seconds": 10
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedSupport",
+      "args": {
+        "atOld": false,
+        "baseline": false
+      },
+      "contains": "pieces=",
+      "label": "pieces +10 s after the reset of StoneTowerRuins05 @ 2492,-3832"
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER reset StoneTowerRuins05 @ 2492,-3832"
+    },
+    {
+      "do": "cleanArena"
+    }
+  ],
+  "asserts": [
+    {
+      "check": "hook",
+      "name": "kc.errorsThisTest",
+      "expect": "errors 0"
+    },
+    {
+      "check": "noErrors",
+      "source": "MoveIt"
+    }
+  ]
+}

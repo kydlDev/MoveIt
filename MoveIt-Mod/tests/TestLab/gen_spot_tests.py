@@ -222,6 +222,39 @@ def spot_steps(prefab, x, z, shots):
     return s
 
 
+def support_steps(prefab, x, z):
+    """Diagnosis (T-006i NEXT 3, never fails on the numbers): the pieces of the location (support / min, height above ground, health) before the move, right after, +10 s, and after the reset."""
+    tag = "%s @ %d,%d" % (prefab, x, z)
+    sup = lambda at_old, base, label: step({"do": "hook", "name": "MoveIt.pickedSupport", "args": {"atOld": at_old, "baseline": base}, "contains": "pieces=", "label": label + " " + tag})
+    shot = lambda label: step({"do": "invoke", "method": "Kydl.GameProbe.ProbeApi.Screenshot", "label": label + " " + tag})
+    return [step({"do": "hook", "name": "MoveIt.teleportToLocation", "args": {"name": prefab, "x": x, "z": z, "minOrigin": 0}, "contains": "teleporting", "label": "go to " + tag}),
+            god_check("god mode right after the teleport was sent (departure)"),
+            step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.worldReady", "expect": "true"}, "timeout": 120}),
+            god_check("god mode after arrival (world ready)"),
+            step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.locationNear", "args": {"name": prefab, "radius": 200}, "expect": "true"}, "timeout": 90}),
+            step({"do": "wait", "seconds": 5}),
+            step({"do": "hook", "name": "MoveIt.pickLocation", "args": {"name": prefab, "radius": 200}, "contains": "picked " + prefab + " (", "label": "find " + tag}),
+            sup(True, True, "pieces BEFORE the move (baseline) of"),
+            step({"do": "hook", "name": "MoveIt.pickedLook", "args": {"atOld": True, "back": 40, "height": 25}, "contains": "looking", "label": "view the old spot"}),
+            step({"do": "wait", "seconds": 2}),
+            shot("BEFORE"),
+            step({"do": "hook", "name": "MoveIt.pickedMoveAway", "contains": "sent", "label": "move " + tag + " away with Level Ground on"}),
+            step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.pickedMoved", "expect": "moved"}, "timeout": 30}),
+            step({"do": "hook", "name": "MoveIt.pickedLook", "args": {"atOld": False, "back": 40, "height": 25}, "contains": "looking", "label": "go to the new spot"}),
+            step({"do": "wait", "seconds": 2}),
+            sup(False, False, "pieces right AFTER the move of"),
+            shot("AFTER 2 s new spot"),
+            step({"do": "wait", "seconds": 10}),
+            sup(False, False, "pieces +10 s after the move of"),
+            shot("AFTER 12 s new spot"),
+            step({"do": "hook", "name": "MoveIt.pickedReset", "contains": "sent", "label": "reset " + tag + " to its original spot"}),
+            step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.pickedHome", "contains": "home d="}, "timeout": 30}),
+            step({"do": "hook", "name": "MoveIt.pickedLook", "args": {"atOld": True, "back": 40, "height": 25}, "contains": "looking", "label": "view the original spot again"}),
+            step({"do": "wait", "seconds": 10}),
+            sup(False, False, "pieces +10 s after the reset of"),
+            shot("AFTER reset")]
+
+
 def diag_steps(prefab, x, z):
     """Like spot_steps but prints the ground profile before and after (contains 'r0=' only: it never fails on the numbers)."""
     tag = "%s @ %d,%d" % (prefab, x, z)
@@ -385,6 +418,9 @@ def main_split():
         name = "move-spot-diag-%s" % prefab.lower()
         write_test(world, name, "Diagnosis: ground profile (height against the world generator, 0..30 m east) before / after the move of %s at %d,%d; never fails on the numbers." % (prefab, x, z), diag_steps(prefab, x, z), 1)
         world_names.append(name)
+    # T-006i NEXT 3 (Claude-Agent-4 2026-12-03): why a moved StoneTowerRuins05 collapses - piece support before / after / +10 s / after the reset
+    write_test(world, "move-spot-diag-support-stonetowerruins05", "Diagnosis (never fails on the numbers): support, height above ground and health of every piece of StoneTowerRuins05 at 2492,-3832 before the move, right after, +10 s and after the reset (T-006i NEXT 3).", support_steps("StoneTowerRuins05", 2492, -3832), 1)
+    world_names.append("move-spot-diag-support-stonetowerruins05")
     # the names the world suite could not find in the game's list (world1 2026-12-02): list what stands around the map data position instead of moving anything
     for lp in ("GoblinHut03", "GoblinCamp2_1"):
         spot = None
