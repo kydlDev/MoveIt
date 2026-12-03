@@ -107,14 +107,14 @@ namespace MoveIt.Features.Moves.Infrastructure
             int level = pkg.ReadInt();
             Pose requested = PoseConvert.Read(pkg);
             bool levelGround = pkg.ReadBool();
-            OperationResponse<MovePlan> r = Decide(sender, op, id, level, requested, out ZDO zdo, out MoveKind kind);
+            OperationResponse<MovePlan> r = Decide(sender, op, id, level, requested, levelGround, out ZDO zdo, out MoveKind kind);
             if (r.IsSuccess)
             {
                 List<ZNetView> parts = kind == MoveKind.Location ? LocationMover.Parts(zdo, LocationMover.ZoneLocationOf(zdo)?.m_exteriorRadius ?? 20f) : null;
                 int half = FootprintHalfSide(zdo, parts);
                 Apply(zdo, r.Value);
                 if (parts != null) LocationMover.MoveWith(zdo, r.Value, parts);
-                if (levelGround) DoGround(r.Value, half);
+                if (levelGround) DoGround(r.Value, half, kind);
                 HistoryPersistence.MarkDirty();
             }
             Reply(sender, r);
@@ -142,17 +142,45 @@ namespace MoveIt.Features.Moves.Infrastructure
             return half;
         }
 
-        /// <summary>Server: level + natural ground at the new spot, natural ground + plants back at the old spot (D-008).</summary>
-        static void DoGround(MovePlan plan, int half)
+        /// <summary>
+        /// Server: the new spot gets the old spot's ground shape for a location (user 2026-12-04, GroundShapeRules) or a level square for anything else (D-008), natural ground + plants
+        /// come back at the old spot. The shape is read BEFORE the old spot is restored.
+        /// </summary>
+        static void DoGround(MovePlan plan, int half, MoveKind kind)
         {
             Vector3 from = PoseConvert.Position(plan.From), to = PoseConvert.Position(plan.To);
+            GroundOps.ShapeSamples shape = kind == MoveKind.Location ? GroundOps.SampleShape(from, to, YawChange(plan.From, plan.To), half) : null;
             bool restored = GroundOps.Restore(from, half);
-            bool levelled = GroundOps.Level(to, to.y, half);
-            ModLog.Verbose($"MoveNetwork.DoGround: old spot {from:F1} restored={restored}, new spot {to:F1} levelled={levelled}, half side={half}");
+            bool shaped = shape != null && GroundOps.ShapeFits(shape, to.y) && GroundOps.ApplyShape(shape, to, half, to.y);
+            bool levelled = shaped || GroundOps.Level(to, to.y, half);
+            ModLog.Verbose($"MoveNetwork.DoGround: old spot {from:F1} restored={restored}, new spot {to:F1} shaped={shaped} levelled={levelled}, half side={half}");
         }
 
+        /// <summary>Degrees the object turns in this move (yaw, as Unity writes it).</summary>
+        static float YawChange(Pose from, Pose to) => PoseConvert.Rotation(to).eulerAngles.y - PoseConvert.Rotation(from).eulerAngles.y;
+
+        /// <summary>
+        /// A location moves with its ground shape (GroundShapeRules); when the old ground is more than 8 m different from the new spot's natural ground the game cannot keep it, and the move is
+        /// refused BEFORE anything is recorded (user 2026-12-04: refuse with a message when the ground cannot be fixed). Expected outcome: true with a reason for the player when refused.
+        /// </summary>
+        static bool GroundShapeRefused(MoveOp op, MoveKind kind, bool levelGround, ZDO zdo, Pose requested, out string reason)
+        {
+            reason = null;
+            if (op == MoveOp.Move && kind == MoveKind.Location && levelGround)
+            {
+                List<ZNetView> parts = LocationMover.Parts(zdo, LocationMover.ZoneLocationOf(zdo)?.m_exteriorRadius ?? 20f);
+                Vector3 from = zdo.GetPosition(), to = PoseConvert.Position(requested);
+                GroundOps.ShapeSamples shape = GroundOps.SampleShape(from, to, YawChange(PoseConvert.From(from, zdo.GetRotation()), requested), FootprintHalfSide(zdo, parts));
+                if (shape != null && !GroundOps.ShapeFits(shape, to.y)) reason = GroundShapeReason;
+            }
+            ModLog.Verbose($"MoveNetwork.GroundShapeRefused(op={op}, kind={kind}, levelGround={levelGround}): reason={reason ?? "<none>"}");
+            return reason != null;
+        }
+
+        const string GroundShapeReason = "the ground there is too different: this place cannot keep its ground within 8 m of the natural height";
+
         /// <summary>Reads the game into MoveFacts and runs the pipeline. Expected outcome: the pipeline's response (or a rejection when the object is gone).</summary>
-        static OperationResponse<MovePlan> Decide(long sender, MoveOp op, ZDOID id, int level, Pose requested, out ZDO zdo, out MoveKind kind)
+        static OperationResponse<MovePlan> Decide(long sender, MoveOp op, ZDOID id, int level, Pose requested, bool levelGround, out ZDO zdo, out MoveKind kind)
         {
             zdo = ZDOMan.instance == null ? null : ZDOMan.instance.GetZDO(id);
             GameObject prefab = zdo == null || ZNetScene.instance == null ? null : ZNetScene.instance.GetPrefab(zdo.GetPrefab());
@@ -162,6 +190,7 @@ namespace MoveIt.Features.Moves.Infrastructure
             bool entrance = false;
             if (zdo == null) result = OperationResponse<MovePlan>.Rejected("the object no longer exists");
             else if (prefab == null || !Classify(prefab, zdo, out kind, out tier, out entrance)) result = OperationResponse<MovePlan>.Rejected("this kind of object cannot be moved yet");
+            else if (GroundShapeRefused(op, kind, levelGround, zdo, requested, out string shapeReason)) result = OperationResponse<MovePlan>.Rejected(shapeReason);
             else
             {
                 Pose current = PoseConvert.From(zdo.GetPosition(), zdo.GetRotation());

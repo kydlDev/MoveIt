@@ -16,7 +16,7 @@ namespace MoveIt.Features.Moves.Infrastructure
     /// registered in ObjectDB on every load (the game finds an op's settings by its name, on every client); every terrain tile under the op is initialised, loaded and
     /// owned before it and force-sent after it. ONE square op per spot, so no ground vertex is levelled twice (TEST-044 of SteveTheTroll: spikes and pits).
     /// </summary>
-    internal static class GroundOps
+    internal static partial class GroundOps
     {
         const string OwnBase = "mud_road_v2";
         const float PaintReach = 1.45f;       // the paint is a circle: reaches the corners of the square
