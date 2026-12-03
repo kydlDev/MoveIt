@@ -235,6 +235,7 @@ def support_steps(prefab, x, z):
             step({"do": "wait", "seconds": 5}),
             step({"do": "hook", "name": "MoveIt.pickLocation", "args": {"name": prefab, "radius": 200}, "contains": "picked " + prefab + " (", "label": "find " + tag}),
             sup(True, True, "pieces BEFORE the move (baseline) of"),
+            step({"do": "hook", "name": "MoveIt.pieceDeathLog", "args": {"on": True}, "contains": "on", "label": "log every piece the game destroys from now on"}),
             step({"do": "hook", "name": "MoveIt.pickedLook", "args": {"atOld": True, "back": 40, "height": 25}, "contains": "looking", "label": "view the old spot"}),
             step({"do": "wait", "seconds": 2}),
             shot("BEFORE"),
@@ -246,12 +247,15 @@ def support_steps(prefab, x, z):
             shot("AFTER 2 s new spot"),
             step({"do": "wait", "seconds": 10}),
             sup(False, False, "pieces +10 s after the move of"),
+            step({"do": "hook", "name": "MoveIt.pieceDeaths", "contains": "deaths=", "label": "pieces destroyed since the move of"}),
             shot("AFTER 12 s new spot"),
             step({"do": "hook", "name": "MoveIt.pickedReset", "contains": "sent", "label": "reset " + tag + " to its original spot"}),
             step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.pickedHome", "contains": "home d="}, "timeout": 30}),
             step({"do": "hook", "name": "MoveIt.pickedLook", "args": {"atOld": True, "back": 40, "height": 25}, "contains": "looking", "label": "view the original spot again"}),
             step({"do": "wait", "seconds": 10}),
             sup(False, False, "pieces +10 s after the reset of"),
+            step({"do": "hook", "name": "MoveIt.pieceDeaths", "contains": "deaths=", "label": "pieces destroyed since the move, reset included, of"}),
+            step({"do": "hook", "name": "MoveIt.pieceDeathLog", "args": {"on": False}, "contains": "off", "label": "piece death log off"}),
             shot("AFTER reset")]
 
 
@@ -267,10 +271,13 @@ def diag_steps(prefab, x, z):
         step({"do": "wait", "seconds": 3}),
         step({"do": "hook", "name": "MoveIt.pickLocation", "args": {"name": prefab, "radius": 200}, "contains": "picked " + prefab + " (", "label": "find " + tag}),
         step({"do": "hook", "name": "MoveIt.pickedScan", "args": {"atOld": True}, "contains": "r0=", "label": "BEFORE profile of " + tag}),
+        step({"do": "hook", "name": "MoveIt.terrainModsNear", "args": {"atOld": True}, "contains": "mods=", "label": "terrain modifiers / edits at the spot BEFORE the move of " + tag}),
         step({"do": "hook", "name": "MoveIt.pickedMoveAway", "contains": "sent", "label": "move " + tag}),
         step({"do": "wait", "until": {"check": "hook", "name": "MoveIt.pickedMoved", "expect": "moved"}, "timeout": 30}),
         step({"do": "wait", "seconds": 8}),
         step({"do": "hook", "name": "MoveIt.pickedScan", "args": {"atOld": True}, "contains": "r0=", "label": "AFTER 8 s profile of the old spot of " + tag}),
+        step({"do": "hook", "name": "MoveIt.terrainModsNear", "args": {"atOld": True}, "contains": "mods=", "label": "terrain modifiers / edits left at the old spot of " + tag}),
+        step({"do": "hook", "name": "MoveIt.terrainModsNear", "args": {"atOld": False}, "contains": "mods=", "label": "terrain modifiers / edits at the new spot of " + tag}),
         step({"do": "hook", "name": "MoveIt.pickedLook", "args": {"atOld": False, "back": 40, "height": 25}, "contains": "looking", "label": "go to the new spot"}),
         step({"do": "wait", "seconds": 8}),
         step({"do": "hook", "name": "MoveIt.pickedScan", "args": {"atOld": False}, "contains": "r0=", "label": "profile of the new spot of " + tag}),
@@ -278,6 +285,10 @@ def diag_steps(prefab, x, z):
         step({"do": "wait", "seconds": 10}),
         step({"do": "hook", "name": "MoveIt.pickedScan", "args": {"atOld": True}, "contains": "r0=", "label": "AFTER return profile of the old spot of " + tag}),
         step({"do": "invoke", "method": "Kydl.GameProbe.ProbeApi.Screenshot", "label": "old spot of " + tag}),
+    ] + RESET_STEPS(tag) + [
+        step({"do": "wait", "seconds": 5}),
+        step({"do": "hook", "name": "MoveIt.pickedScan", "args": {"atOld": True}, "contains": "r0=", "label": "profile of the spot after the reset of " + tag}),
+        step({"do": "hook", "name": "MoveIt.terrainModsNear", "args": {"atOld": True}, "contains": "mods=", "label": "terrain modifiers / edits at the spot after the reset of " + tag}),
     ]
 
 
@@ -349,7 +360,7 @@ def main():
     names = []
     write_test(folder, "move-spot-trees", "Move one random tree and one rock near (1047,-1848) with Level Ground on; old spot gets plants and natural ground back, new spot has no void (user 2026-12-01).", trees_rocks(), 2)
     names.append("move-spot-trees")
-    for prefab, x, z in (("SwampHut1", 328, -5036), ("InfestedTree01", 3513, 884), ("StoneTowerRuins03", 144, -766)):
+    for prefab, x, z in (("SwampHut1", 328, -5036), ("InfestedTree01", 3513, 884), ("StoneTowerRuins03", 144, -766), ("SwampWell1", -1350, -2632)):
         name = "move-spot-diag-%s" % prefab.lower()
         write_test(folder, name, "Diagnosis: ground profile (height against the world generator, 0..30 m east) before / after the move of %s at %d,%d; never fails on the numbers." % (prefab, x, z), diag_steps(prefab, x, z), 1)
         names.append(name)
@@ -414,7 +425,7 @@ def main_split():
                            spot_steps(prefab, x, z, True), 1)
                 world_names.append(name)
             families.setdefault(family_of(prefab), []).append((prefab, biome, positions[0]))
-    for prefab, x, z in (("SwampHut1", 328, -5036), ("InfestedTree01", 3513, 884), ("StoneTowerRuins03", 144, -766)):
+    for prefab, x, z in (("SwampHut1", 328, -5036), ("InfestedTree01", 3513, 884), ("StoneTowerRuins03", 144, -766), ("SwampWell1", -1350, -2632)):
         name = "move-spot-diag-%s" % prefab.lower()
         write_test(world, name, "Diagnosis: ground profile (height against the world generator, 0..30 m east) before / after the move of %s at %d,%d; never fails on the numbers." % (prefab, x, z), diag_steps(prefab, x, z), 1)
         world_names.append(name)

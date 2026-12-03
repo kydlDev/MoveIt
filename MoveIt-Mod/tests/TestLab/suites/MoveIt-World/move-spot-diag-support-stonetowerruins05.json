@@ -88,6 +88,15 @@
     },
     {
       "do": "hook",
+      "name": "MoveIt.pieceDeathLog",
+      "args": {
+        "on": true
+      },
+      "contains": "on",
+      "label": "log every piece the game destroys from now on"
+    },
+    {
+      "do": "hook",
       "name": "MoveIt.pickedLook",
       "args": {
         "atOld": true,
@@ -166,6 +175,12 @@
       "label": "pieces +10 s after the move of StoneTowerRuins05 @ 2492,-3832"
     },
     {
+      "do": "hook",
+      "name": "MoveIt.pieceDeaths",
+      "contains": "deaths=",
+      "label": "pieces destroyed since the move of"
+    },
+    {
       "do": "invoke",
       "method": "Kydl.GameProbe.ProbeApi.Screenshot",
       "label": "AFTER 12 s new spot StoneTowerRuins05 @ 2492,-3832"
@@ -209,6 +224,21 @@
       },
       "contains": "pieces=",
       "label": "pieces +10 s after the reset of StoneTowerRuins05 @ 2492,-3832"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pieceDeaths",
+      "contains": "deaths=",
+      "label": "pieces destroyed since the move, reset included, of"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pieceDeathLog",
+      "args": {
+        "on": false
+      },
+      "contains": "off",
+      "label": "piece death log off"
     },
     {
       "do": "invoke",

@@ -86,6 +86,15 @@
     },
     {
       "do": "hook",
+      "name": "MoveIt.terrainModsNear",
+      "args": {
+        "atOld": true
+      },
+      "contains": "mods=",
+      "label": "terrain modifiers / edits at the spot BEFORE the move of SwampHut1 @ 328,-5036"
+    },
+    {
+      "do": "hook",
       "name": "MoveIt.pickedMoveAway",
       "contains": "sent",
       "label": "move SwampHut1 @ 328,-5036"
@@ -111,6 +120,24 @@
       },
       "contains": "r0=",
       "label": "AFTER 8 s profile of the old spot of SwampHut1 @ 328,-5036"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.terrainModsNear",
+      "args": {
+        "atOld": true
+      },
+      "contains": "mods=",
+      "label": "terrain modifiers / edits left at the old spot of SwampHut1 @ 328,-5036"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.terrainModsNear",
+      "args": {
+        "atOld": false
+      },
+      "contains": "mods=",
+      "label": "terrain modifiers / edits at the new spot of SwampHut1 @ 328,-5036"
     },
     {
       "do": "hook",
@@ -164,6 +191,43 @@
       "do": "invoke",
       "method": "Kydl.GameProbe.ProbeApi.Screenshot",
       "label": "old spot of SwampHut1 @ 328,-5036"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedReset",
+      "contains": "sent",
+      "label": "reset SwampHut1 @ 328,-5036 to its original spot"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.pickedHome",
+        "contains": "home d="
+      },
+      "timeout": 30
+    },
+    {
+      "do": "wait",
+      "seconds": 5
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedScan",
+      "args": {
+        "atOld": true
+      },
+      "contains": "r0=",
+      "label": "profile of the spot after the reset of SwampHut1 @ 328,-5036"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.terrainModsNear",
+      "args": {
+        "atOld": true
+      },
+      "contains": "mods=",
+      "label": "terrain modifiers / edits at the spot after the reset of SwampHut1 @ 328,-5036"
     },
     {
       "do": "cleanArena"
