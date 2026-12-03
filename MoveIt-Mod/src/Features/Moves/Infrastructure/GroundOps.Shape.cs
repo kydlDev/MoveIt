@@ -10,8 +10,8 @@ namespace MoveIt.Features.Moves.Infrastructure
 {
     /// <summary>
     /// The ground SHAPE of a moved location goes with it (user 2026-12-04, GroundShapeRules): the heights around the old spot are read first (before the old spot is restored),
-    /// then written around the new spot as terrain edits relative to the new spot's natural ground. The game keeps an edit within 8 m of the natural height, so a shape that is
-    /// too different from the new spot's ground does not fit and the move is refused (the caller shows the reason).
+    /// then written around the new spot as terrain edits relative to the new spot's natural ground, at the height the object is dropped at. The game keeps an edit within 8 m of the
+    /// natural height; edits beyond that (the mod's wide edits) are exempted from that final clamp by Integrations/Harmony/TerrainWideEditsPatch.
     /// </summary>
     internal static partial class GroundOps
     {
@@ -68,14 +68,6 @@ namespace MoveIt.Features.Moves.Infrastructure
             bool complete = samples.Cells.Count >= expected && samples.Cells.Count > 0;
             ModLog.Verbose($"GroundOps.SampleShape(from={from:F1}, to={to:F1}, yaw={yawDelta:F0}, half={half}): {maps.Count} tile(s) found, {samples.Cells.Count} of about {expected} point(s), complete={complete}, edit range {samples.MinA:F2}..{samples.MaxA:F2} before the object's height");
             return complete ? samples : null;
-        }
-
-        /// <summary>Whether the shape fits at the object's new height (the game keeps edits within 8 m of the natural ground). Expected outcome: true when every footprint point fits at <paramref name="newY"/>.</summary>
-        internal static bool ShapeFits(ShapeSamples samples, float newY)
-        {
-            bool fits = samples != null && GroundShapeRules.TryFit(samples.MinA, samples.MaxA, newY, out float y) && Mathf.Abs(y - newY) <= 0.05f;
-            ModLog.Decision("ground shape", fits ? "fits" : "does not fit", $"edit range {(samples != null ? samples.MinA : 0f):F2}..{(samples != null ? samples.MaxA : 0f):F2}, objectY={newY:F2}");
-            return fits;
         }
 
         /// <summary>Writes the shape around the new spot at the object's new height, then gives it the natural ground paint. Expected outcome: true when the edits were written and sent.</summary>

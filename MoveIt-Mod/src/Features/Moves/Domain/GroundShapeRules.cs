@@ -5,14 +5,14 @@ namespace MoveIt.Features.Moves.Domain
 {
     /// <summary>
     /// User 2026-12-04: a moved location takes its ground SHAPE with it (a ruin built on a slope, a well's pit), so its pieces keep the ground contact they were built with
-    /// (lab run diag4: a flat spot left 307 of 382 pieces of StoneTowerRuins05 floating and 63 fell). The game keeps a terrain edit within 8 m of the world generator's height
-    /// (TerrainComp.ApplyToHeightmap clamps to base +- 8, Heightmap.AtMaxWorldLevelDepth uses 7.95), so the shape only fits where its spread, relative to the new spot's natural
-    /// ground, is small enough. Pure maths here; the game adapter (GroundShape) reads and writes the heights.
+    /// (lab run diag4: a flat spot left 307 of 382 pieces of StoneTowerRuins05 floating and 63 fell). The object stands at the new spot's ground level (the height it is dropped at, not its
+    /// old height) and the ground around it is raised and lowered like the old ground was around the old object. The game's terrain only keeps edits within 8 m of the natural height
+    /// (TerrainComp.ApplyToHeightmap), so the mod lifts that limit for the edits it writes (user 2026-12-04: "remove level limit of 8 m if needed"). Pure maths here; the game adapter (GroundOps.Shape) reads and writes the heights.
     /// </summary>
     internal static class GroundShapeRules
     {
-        /// <summary>The largest terrain edit the game keeps, less a small safety distance (metres).</summary>
-        internal const float MaxEdit = 7.9f;
+        /// <summary>The game's own limit of a terrain edit: it clamps the height to the natural height +- this (metres). An edit above it is one of the mod's wide edits.</summary>
+        internal const float GameEditLimit = 8f;
 
         /// <summary>Where, in the old spot's frame, the ground that goes to the new offset (dx, dz) comes from: the offset turned back by the move's yaw change (degrees, left-handed like Unity's Y rotation).</summary>
         internal static void SourceOffset(float dx, float dz, float yawDeltaDegrees, out float sx, out float sz)
@@ -34,24 +34,22 @@ namespace MoveIt.Features.Moves.Domain
         }
 
         /// <summary>
-        /// The height the object can stand at. Each footprint point wants the edit <c>a + y</c> (a = old ground above the old centre minus the new natural ground, y = the object's new height); the game keeps only edits within +-MaxEdit.
-        /// <paramref name="minA"/> / <paramref name="maxA"/> are the extremes of a over the footprint. Expected outcome: true (and y closest to <paramref name="wantedY"/>) when every point fits; false when the spread of a is wider than 2 x MaxEdit.
+        /// The edit of one ground point, relative to the new spot's natural height: <c>weight x (a + y)</c>, where a = the old ground height minus the old object's height minus the new natural height
+        /// and y = the height the object stands at now (the ground level where it was dropped). So the ground under the object keeps its old height RELATIVE to the object, at the new ground level.
         /// </summary>
-        internal static bool TryFit(float minA, float maxA, float wantedY, out float y)
-        {
-            float lowest = -MaxEdit - minA, highest = MaxEdit - maxA;
-            bool fits = lowest <= highest;
-            y = fits ? Math.Max(lowest, Math.Min(highest, wantedY)) : wantedY;
-            if (RuleLog.IsOn()) RuleLog.Verbose($"GroundShapeRules.TryFit(minA={minA}, maxA={maxA}, wantedY={wantedY}): range {lowest}..{highest}, fits={fits}, y={y}");
-            return fits;
-        }
-
-        /// <summary>The edit for one point: <c>weight x (a + y)</c>, kept inside +-MaxEdit.</summary>
         internal static float Edit(float a, float y, float weight)
         {
-            float edit = Math.Max(-MaxEdit, Math.Min(MaxEdit, weight * (a + y)));
+            float edit = weight * (a + y);
             if (RuleLog.IsOn()) RuleLog.Verbose($"GroundShapeRules.Edit(a={a}, y={y}, weight={weight}): returns {edit}");
             return edit;
+        }
+
+        /// <summary>True when a stored level edit is bigger than the game itself ever writes (it clamps its own edits to +-8 m): only the mod's wide edits are, and only those are exempted from the game's final clamp.</summary>
+        internal static bool IsWideEdit(float levelDelta)
+        {
+            bool wide = Math.Abs(levelDelta) > GameEditLimit;
+            if (RuleLog.IsOn()) RuleLog.Verbose($"GroundShapeRules.IsWideEdit({levelDelta}): returns {wide}");
+            return wide;
         }
     }
 }

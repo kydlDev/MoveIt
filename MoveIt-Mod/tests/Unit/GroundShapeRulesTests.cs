@@ -36,32 +36,28 @@ namespace MoveIt.Tests.Unit
         public void Weight_outside_the_square_is_zero() => Assert.That(GroundShapeRules.Weight(25f, 0f, 20f, 4f), Is.EqualTo(0f));
 
         [Test]
-        public void A_shape_inside_the_game_limit_fits_and_keeps_the_wanted_height_when_it_can()
-        {
-            // old ground 3 m below .. 2 m above the new natural ground: any height from -4.9 to 5.9 m of shift works
-            bool fits = GroundShapeRules.TryFit(-3f, 2f, 1f, out float y);
-            Assert.That(fits, Is.True);
-            Assert.That(y, Is.EqualTo(1f));
-        }
-
-        [Test]
-        public void The_height_is_pulled_into_the_range_that_fits()
-        {
-            bool fits = GroundShapeRules.TryFit(-3f, 2f, 40f, out float y);
-            Assert.That(fits, Is.True);
-            Assert.That(y, Is.EqualTo(GroundShapeRules.MaxEdit - 2f).Within(0.001f));
-        }
-
-        [Test]
-        public void A_shape_wider_than_the_game_limit_does_not_fit() => Assert.That(GroundShapeRules.TryFit(-9f, 9f, 0f, out _), Is.False);
-
-        [Test]
-        public void An_edit_is_weighted_and_kept_inside_the_game_limit()
+        public void An_edit_is_the_weighted_height_difference_and_is_not_limited_to_eight_metres()
         {
             Assert.That(GroundShapeRules.Edit(2f, 1f, 1f), Is.EqualTo(3f));
             Assert.That(GroundShapeRules.Edit(2f, 1f, 0.5f), Is.EqualTo(1.5f));
-            Assert.That(GroundShapeRules.Edit(20f, 0f, 1f), Is.EqualTo(GroundShapeRules.MaxEdit));
-            Assert.That(GroundShapeRules.Edit(-20f, 0f, 1f), Is.EqualTo(-GroundShapeRules.MaxEdit));
+            Assert.That(GroundShapeRules.Edit(-211f, 190f, 1f), Is.EqualTo(-21f), "a 21 m deep edit (StoneTowerRuins05 on a flat spot) must stay 21 m");
+        }
+
+        [Test]
+        public void The_ground_keeps_its_height_relative_to_the_object_at_the_new_ground_level()
+        {
+            // old ground 5 m below the old object (y 100); new natural ground 40, object dropped at y 40: the new ground must be at 35 = 5 m below the object, so the edit is -5
+            float a = (95f - 100f) - 40f;
+            Assert.That(GroundShapeRules.Edit(a, 40f, 1f), Is.EqualTo(-5f).Within(0.001f));
+        }
+
+        [Test]
+        public void Only_edits_beyond_the_game_limit_are_wide()
+        {
+            Assert.That(GroundShapeRules.IsWideEdit(8f), Is.False);
+            Assert.That(GroundShapeRules.IsWideEdit(-8f), Is.False);
+            Assert.That(GroundShapeRules.IsWideEdit(8.01f), Is.True);
+            Assert.That(GroundShapeRules.IsWideEdit(-21f), Is.True);
         }
     }
 }
