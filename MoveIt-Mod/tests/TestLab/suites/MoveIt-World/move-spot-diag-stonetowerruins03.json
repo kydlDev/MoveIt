@@ -95,6 +95,15 @@
     },
     {
       "do": "hook",
+      "name": "MoveIt.groundSources",
+      "args": {
+        "atOld": true
+      },
+      "contains": "ray=",
+      "label": "where the ground height comes from BEFORE the move of StoneTowerRuins03 @ 144,-766"
+    },
+    {
+      "do": "hook",
       "name": "MoveIt.pickedMoveAway",
       "contains": "sent",
       "label": "move StoneTowerRuins03 @ 144,-766"
@@ -129,6 +138,15 @@
       },
       "contains": "mods=",
       "label": "terrain modifiers / edits left at the old spot of StoneTowerRuins03 @ 144,-766"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.groundSources",
+      "args": {
+        "atOld": true
+      },
+      "contains": "ray=",
+      "label": "where the ground height of the old spot comes from after the move of StoneTowerRuins03 @ 144,-766"
     },
     {
       "do": "hook",

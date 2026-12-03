@@ -255,6 +255,7 @@ namespace MoveIt.Features.Moves.Infrastructure
                 Vector3 before = go.transform.position;
                 Pose beforePose = PoseConvert.From(before, go.transform.rotation);
                 go.transform.SetPositionAndRotation(PoseConvert.Position(pose), PoseConvert.Rotation(pose));
+                SupportGrace.Begin(go);      // unlimited support while being moved (user 2026-12-03), before the support is recalculated
                 if (SupportRules.NeedsRefresh(beforePose, pose)) supportCleared = SupportRefresh.Refresh(go, before);
             }
             ModLog.Verbose($"MoveNetwork.OnMoved(from={sender}, id={id}): pose {pose}, loaded here={go != null}, support caches cleared={supportCleared}");

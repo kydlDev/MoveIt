@@ -325,5 +325,14 @@ namespace MoveIt.Tests.Unit
         {
             Assert.That(SupportRules.ScanRadius(extent), Is.EqualTo(expected).Within(1e-4f));
         }
+
+        // user 2026-12-03: moved buildings keep unlimited support for a while (GraceSeconds after the LAST move of the piece)
+        [TestCase(10f, 0f, 15f)]
+        [TestCase(10f, 12f, 15f)]
+        [TestCase(10f, 20f, 20f)]
+        public void Support_GraceUntil_KeepsTheLaterEnd(float now, float current, float expected)
+        {
+            Assert.That(SupportRules.GraceUntil(now, current), Is.EqualTo(expected).Within(1e-4f));
+        }
     }
 }

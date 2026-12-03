@@ -34,6 +34,15 @@ namespace MoveIt.Testing.TestHooks
             return "piece death log off";
         }
 
+        /// How many moved pieces have unlimited support right now (SupportGrace, user 2026-12-03): "in grace N".
+        [TestHook("MoveIt.supportGrace")]
+        static string SupportGraceNow()
+        {
+            string r = "in grace " + Features.Moves.Infrastructure.SupportGrace.Count;
+            ModLog.Verbose($"ModTestHooks.SupportGraceNow: {r}");
+            return r;
+        }
+
         /// "deaths=N noHit=K | NAME rel x,y,z support s/min above a hit TYPE; ..." (first 12 pieces) since the log was switched on.
         [TestHook("MoveIt.pieceDeaths")]
         static string PieceDeaths()
@@ -95,6 +104,40 @@ namespace MoveIt.Testing.TestHooks
             int edits = CountTerrainEdits(c, r);
             string res = "mods=" + names.Count + " [" + string.Join(", ", names.GetRange(0, Mathf.Min(6, names.Count))) + "] edits=" + edits;
             ModLog.Verbose($"ModTestHooks.TerrainModsNear({_pickedName}, atOld={atOld}, centre={c:F1}, radius={r:F0}): {res} | {log}");
+            return res;
+        }
+
+        /// Where the ground height at the picked object's old spot (`atOld`) or its spot now comes from, at 0 / 4 / 8 / 12 m east: "d0 ray=.. map=.. gen=.. | ..."
+        /// (ray = ZoneSystem.GetGroundHeight, map = Heightmap.GetHeight, gen = WorldGenerator.GetHeight, all minus gen except gen itself) and every TerrainModifier
+        /// within 80 m whose level + smooth radius reaches the spot (SwampWell1: a 3 m bowl stays after the move with no modifier and no edit within 20 m).
+        [TestHook("MoveIt.groundSources")]
+        static string GroundSources(bool atOld = true)
+        {
+            GameObject go = PickedObject();
+            if (go == null || ZoneSystem.instance == null || WorldGenerator.instance == null) return "nothing picked, or no world";
+            Vector3 c = atOld ? _pickedStart : go.transform.position;
+            var sb = new StringBuilder();
+            foreach (float d in new[] { 0f, 4f, 8f, 12f })
+            {
+                Vector3 p = c + new Vector3(d, 0f, 0f);
+                float gen = WorldGenerator.instance.GetHeight(p.x, p.z);
+                float ray = ZoneSystem.instance.GetGroundHeight(p) - gen;
+                string map = Heightmap.GetHeight(p, out float mh) ? (mh - gen).ToString("0.0", C) : "none";
+                sb.Append('d').Append(d.ToString("0", C)).Append(" ray=").Append(ray.ToString("0.0", C)).Append(" map=").Append(map).Append(" gen=").Append(gen.ToString("0.0", C))
+                  .Append(" biome=").Append(WorldGenerator.instance.GetBiome(p)).Append(" | ");
+            }
+            var reach = new List<string>();
+            foreach (TerrainModifier m in TerrainModifier.GetAllInstances())
+            {
+                if (m == null) continue;
+                Vector3 q = m.transform.position;
+                float dist = new Vector2(q.x - c.x, q.z - c.z).magnitude;
+                float r = Mathf.Max(m.m_level ? m.m_levelRadius : 0f, m.m_smooth ? m.m_smoothRadius : 0f);
+                if (dist > 80f || dist > r + 12f) continue;
+                reach.Add((m.transform.root != null ? m.transform.root.name : "-") + "/" + m.name + " " + dist.ToString("0", C) + " m (r " + r.ToString("0.0", C) + ", level=" + m.m_level + " off " + m.m_levelOffset.ToString("0.0", C) + ", smooth=" + m.m_smooth + ")");
+            }
+            string res = sb.ToString() + "reaching mods=" + reach.Count + (reach.Count > 0 ? " [" + string.Join("; ", reach) + "]" : "");
+            ModLog.Verbose($"ModTestHooks.GroundSources({_pickedName}, atOld={atOld}, centre={c:F1}): {res}");
             return res;
         }
 

@@ -132,6 +132,12 @@
     },
     {
       "do": "hook",
+      "name": "MoveIt.supportGrace",
+      "regex": "^in grace [1-9][0-9]*$",
+      "label": "the moved pieces have unlimited support right after the move (user 2026-12-03)"
+    },
+    {
+      "do": "hook",
       "name": "MoveIt.pickedLook",
       "args": {
         "atOld": false,

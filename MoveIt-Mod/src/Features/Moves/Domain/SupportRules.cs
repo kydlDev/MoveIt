@@ -16,6 +16,18 @@ namespace MoveIt.Features.Moves.Domain
         /// <summary>Never scan more than this, in metres (a huge piece must not make the scan cover the whole base).</summary>
         internal const float MaxRadius = 16.0f;
 
+        /// <summary>How long a moved piece keeps unlimited support (no support wear) after its last move, in seconds (user 2026-12-03:
+        /// "temporarily give the moved buildings infinite support while being moved"). Long enough for the levelled ground under it to be rebuilt.</summary>
+        internal const float GraceSeconds = 5.0f;
+
+        /// Expected outcome: the time the grace of a piece ends when it is moved at <paramref name="now"/>: a later end it already has is kept (one location move moves many pieces).
+        internal static float GraceUntil(float now, float currentUntil)
+        {
+            float until = currentUntil > now + GraceSeconds ? currentUntil : now + GraceSeconds;
+            if (RuleLog.IsOn()) RuleLog.Verbose($"SupportRules.GraceUntil(now={now}, currentUntil={currentUntil}): returns {until}");
+            return until;
+        }
+
         /// Expected outcome: true when the move changed the pose enough that support has to be recalculated.
         internal static bool NeedsRefresh(Pose from, Pose to)
         {
