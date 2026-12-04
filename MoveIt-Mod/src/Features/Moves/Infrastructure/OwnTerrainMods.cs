@@ -17,6 +17,18 @@ namespace MoveIt.Features.Moves.Infrastructure
         /// <summary>Modifier -> the network view of the location proxy that holds it (null when it belongs to no location). Cleared when it grows large: a lookup is cheap to redo.</summary>
         static readonly Dictionary<TerrainModifier, ZNetView> Owners = new Dictionary<TerrainModifier, ZNetView>();
         const int MaxCached = 2048;
+        static int Described;
+
+        /// <summary>The names of the parents of a transform, nearest first, at most 6 (diagnosis: where does a modifier of a location sit in the hierarchy).</summary>
+        static string ParentChain(Transform t)
+        {
+            string chain = "";
+            int depth = 0;
+            for (Transform p = t.parent; p != null && depth < 6; p = p.parent, depth++) chain += p.name + (p.GetComponent<LocationProxy>() != null ? "[proxy]" : "") + "<";
+            string result = chain.Length == 0 ? "<root>" : chain;
+            ModLog.Verbose($"OwnTerrainMods.ParentChain({t.name}): {result}");
+            return result;
+        }
 
         /// <summary>Server: sets or clears the flag of a location. Expected outcome: true when the ZDO holds the wanted state afterwards.</summary>
         internal static bool Set(ZDO zdo, bool off)
@@ -39,6 +51,11 @@ namespace MoveIt.Features.Moves.Infrastructure
                     LocationProxy proxy = modifier.GetComponentInParent<LocationProxy>();
                     view = proxy != null ? proxy.GetComponent<ZNetView>() : null;
                     Owners[modifier] = view;
+                    if (Described < 60)
+                    {
+                        Described++;
+                        ModLog.Info($"OwnTerrainMods: modifier '{modifier.name}' at {modifier.transform.position:F0} first seen - parents={ParentChain(modifier.transform)}, in a location proxy={proxy != null}, own ZNetView={modifier.GetComponentInParent<ZNetView>() != null}, level={modifier.m_level} r={modifier.m_levelRadius:F1}, smooth={modifier.m_smooth} r={modifier.m_smoothRadius:F1}, player modification={modifier.m_playerModifiction} ({Described}/60 described)");
+                    }
                 }
                 ZDO zdo = view != null && view.IsValid() ? view.GetZDO() : null;
                 off = zdo != null && zdo.GetInt(Key, 0) != 0;

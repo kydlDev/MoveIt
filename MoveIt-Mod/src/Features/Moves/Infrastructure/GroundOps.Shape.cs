@@ -138,7 +138,16 @@ namespace MoveIt.Features.Moves.Infrastructure
                     if (err > 0.5f) off++;
                     if (err > worst) { worst = err; worstAt = c.World; worstWanted = wanted; worstActual = actual; }
                 }
-                ModLog.Decision("ground shape check", off == 0 ? "as meant" : "differs", $"checked={checkedPoints}, off by more than 0.5 m={off}, mean error={(checkedPoints > 0 ? sum / checkedPoints : 0f):F2} m, worst={worst:F2} m at {worstAt - LastShapeCentre:F1} from the centre (wanted {worstWanted:F2}, got {worstActual:F2})");
+                int modsNear = 0, modsOff = 0;
+                string modNames = "";
+                foreach (TerrainModifier m in TerrainModifier.GetAllInstances())
+                {
+                    if (m == null || new Vector2(m.transform.position.x - LastShapeCentre.x, m.transform.position.z - LastShapeCentre.z).magnitude > 40f) continue;
+                    modsNear++;
+                    if (OwnTerrainMods.IsOff(m)) modsOff++;
+                    if (modsNear <= 6) modNames += m.name + "@" + (m.transform.position - LastShapeCentre).ToString("F0") + (m.m_level ? " L" + m.m_levelRadius.ToString("F0") : "") + (m.m_smooth ? " S" + m.m_smoothRadius.ToString("F0") : "") + "; ";
+                }
+                ModLog.Decision("ground shape check", off == 0 ? "as meant" : "differs", $"checked={checkedPoints}, off by more than 0.5 m={off}, mean error={(checkedPoints > 0 ? sum / checkedPoints : 0f):F2} m, worst={worst:F2} m at {worstAt - LastShapeCentre:F1} from the centre (wanted {worstWanted:F2}, got {worstActual:F2}), terrain modifiers within 40 m={modsNear} (ignored={modsOff}): {modNames}");
             }
             if (RuleLog.IsOn()) ModLog.Every("GroundOps.TickShapeCheck", 2d, $"GroundOps.TickShapeCheck: returns {checkedPoints}, check pending={LastShape != null}");
             return checkedPoints;
