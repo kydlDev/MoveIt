@@ -156,7 +156,6 @@ namespace MoveIt.Testing.TestHooks
         {
             GameObject go = PickedObject();
             bool moved = go != null && Vector3.Distance(go.transform.position, _pickedStart) > 1f;
-            if (!moved && _tmStep != ToolMoveStep.None) ToolMoveTick(go);
             if (!moved && _awayTries > 0) ResendAway(go);
             // the server's last answer goes into the text, so a test that waits for the move shows WHY it did not happen (a refusal reads "dungeons and dungeon entrances are never moved")
             return moved ? "moved" : "waiting (picked " + (go != null) + ", last result: " + MoveNetwork.LastResult + (_tmNote.Length > 0 ? ", tool: " + _tmNote : "") + ")";

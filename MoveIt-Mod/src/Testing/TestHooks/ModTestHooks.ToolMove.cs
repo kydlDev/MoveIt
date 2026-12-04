@@ -13,6 +13,14 @@ namespace MoveIt.Testing.TestHooks
     /// </summary>
     internal static partial class ModTestHooks
     {
+        /// <summary>Calls the steps of the move with the tool once per frame (a lab test only waits for the result).</summary>
+        sealed class ToolMoveDriver : MonoBehaviour
+        {
+            void Update() { ToolMoveFrame(); }
+        }
+
+        static ToolMoveDriver _tmDriver;
+
         enum ToolMoveStep { None, Aim, Pick, Away, Done }
 
         static ToolMoveStep _tmStep = ToolMoveStep.None;
@@ -39,6 +47,7 @@ namespace MoveIt.Testing.TestHooks
                 _tmExtra = extra;
                 _tmNote = "";
                 _awayTries = 0;
+                if (_tmDriver == null) _tmDriver = new GameObject("MoveItToolMoveDriver").AddComponent<ToolMoveDriver>();
             }
             ModLog.Verbose($"ModTestHooks.PickedMoveAway: returns {text}");
             return text;
@@ -62,7 +71,15 @@ namespace MoveIt.Testing.TestHooks
             return text;
         }
 
-        /// One step of the move with the tool, called by every MoveIt.pickedMoved poll while the object has not moved. Returns what was done (for the log and the poll text).
+        /// One frame of the move with the tool (called by the driver). Returns what was done.
+        static string ToolMoveFrame()
+        {
+            string text = _tmStep == ToolMoveStep.None ? "no tool move running" : ToolMoveTick(PickedObject());
+            if (_tmStep == ToolMoveStep.None && ModLog.IsDue("ModTestHooks.ToolMoveFrame", 30d)) ModLog.Every("ModTestHooks.ToolMoveFrame", 30d, $"ModTestHooks.ToolMoveFrame: returns {text}");
+            return text;
+        }
+
+        /// One step of the move with the tool. Returns what was done (for the log and the poll text).
         static string ToolMoveTick(GameObject go)
         {
             string text = "no tool move running";
@@ -139,14 +156,18 @@ namespace MoveIt.Testing.TestHooks
         {
             string last = MoveNetwork.LastResult;
             bool notLoaded = last != null && last.IndexOf("not loaded", System.StringComparison.Ordinal) >= 0;
-            string text = "no retry";
-            if (notLoaded && _tmTries < ToolMoveMaxTries && Time.time - _tmAt >= 1f)
+            GameObject go = PickedObject();
+            bool moved = go != null && Vector3.Distance(go.transform.position, _pickedStart) > 1f;
+            string text = "waiting for the answer";
+            if (moved || go == null) { _tmStep = ToolMoveStep.None; text = "moved: the tool move is over"; }
+            else if (notLoaded && _tmTries < ToolMoveMaxTries && Time.time - _tmAt >= 1f)
             {
                 _tmTries++;
                 _tmStep = ToolMoveStep.Aim;
                 _tmAt = Time.time;
                 text = "tried again (round " + _tmTries + "): " + last;
             }
+            else if (!notLoaded && Time.time - _tmAt >= 6f) { _tmStep = ToolMoveStep.None; text = "answered, the object did not move: " + last; }
             ModLog.Verbose($"ModTestHooks.ToolMoveRetry: returns {text} (last result '{last}', not loaded={notLoaded})");
             return text;
         }

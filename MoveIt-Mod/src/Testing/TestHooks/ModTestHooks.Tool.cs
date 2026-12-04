@@ -52,7 +52,9 @@ namespace MoveIt.Testing.TestHooks
             return placed;
         }
 
-        /// Moves with the tool in hand (user 2026-12-04, D-033): aims the REAL Move Tool controller at the picked object (the ground at its origin), so the next MoveIt.toolClick picks it up like a mouse click would. Hold the tool first (MoveIt.holdTool).
+        /// Moves with the tool in hand (user 2026-12-04, D-033): aims the REAL Move Tool controller at the picked object, so the next MoveIt.toolClick picks it up like a mouse click would. The aim point is the centre of the
+        /// object's colliders (the ground at its origin when it has none); round 1 and 4 aim from the west, round 2 and 5 from straight above, round 3 and 6 from the east (a tree, a rock or a wall in the way gets another try).
+        /// The player stands 10 m from it on the ray's side. Hold the tool first (MoveIt.holdTool).
         [TestHook("MoveIt.toolAimAtPicked")]
         static string ToolAimAtPicked()
         {
@@ -60,17 +62,28 @@ namespace MoveIt.Testing.TestHooks
             if (go == null) return "nothing picked, or it is not loaded";
             Vector3 at = go.transform.position;
             float ground = ZoneSystem.instance != null ? ZoneSystem.instance.GetGroundHeight(at) : at.y;
-            // a player holding the tool stands within its reach of what he picks: 10 m west of the object, a little above the ground
-            Vector3 stand = at + Vector3.left * 10f;
-            var standAt = new Vector3(stand.x, (ZoneSystem.instance != null && ZoneSystem.instance.IsZoneLoaded(stand) ? ZoneSystem.instance.GetGroundHeight(stand) : ground) + 2f, stand.z);
+            Vector3 centre = new Vector3(at.x, Mathf.Max(ground, at.y) + 0.3f, at.z);
+            float top = centre.y;
+            bool any = false;
+            var box = new Bounds(centre, Vector3.zero);
+            foreach (Collider c in go.GetComponentsInChildren<Collider>())
+            {
+                if (c == null || c.isTrigger || !c.enabled) continue;
+                if (!any) { box = c.bounds; any = true; } else box.Encapsulate(c.bounds);
+            }
+            if (any) { centre = box.center; top = box.max.y; }
+            int round = (_tmTries - 1) % 3;
+            Vector3 side = round == 1 ? Vector3.zero : round == 0 ? Vector3.left : Vector3.right;
+            Vector3 stand = centre + side * 10f;
+            float standGround = ZoneSystem.instance != null && ZoneSystem.instance.IsZoneLoaded(stand) ? ZoneSystem.instance.GetGroundHeight(stand) : ground;
+            Vector3 standAt = round == 1 ? new Vector3(centre.x - 10f, standGround + 2f, centre.z) : new Vector3(stand.x, standGround + 2f, stand.z);
             PlacePlayer(standAt);
-            MoveToolController.ScriptedAimAt = new Vector3(at.x, Mathf.Max(ground, at.y) + 0.3f, at.z);
-            MoveToolController.ScriptedAimFrom = MoveToolController.ScriptedAimAt.Value + Vector3.up * AimHeight;
-            string text = "aiming the tool at " + MoveToolController.ScriptedAimAt.Value.ToString("F1");
+            MoveToolController.ScriptedAimAt = centre;
+            MoveToolController.ScriptedAimFrom = round == 1 ? new Vector3(centre.x, top + 3f, centre.z) : standAt + Vector3.up * 1.6f;
+            string text = "aiming the tool at " + centre.ToString("F1") + " from " + MoveToolController.ScriptedAimFrom.Value.ToString("F1") + " (colliders " + any + ", round " + (round + 1) + ")";
             ModLog.Verbose($"ModTestHooks.ToolAimAtPicked: returns {text}");
             return text;
         }
-
         /// Moves with the tool in hand: chooses the new spot (the same distance as MoveIt.pickedMoveAway) and stands the player where both spots are loaded. The aim is set by MoveIt.toolAimReady once the ground at the new spot is loaded.
         [TestHook("MoveIt.toolAimAway")]
         static string ToolAimAway(double extra = 12)
