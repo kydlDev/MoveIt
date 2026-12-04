@@ -194,7 +194,7 @@ namespace MoveIt.Features.Moves.Infrastructure
             bool entrance = false;
             if (zdo == null) result = OperationResponse<MovePlan>.Rejected("the object no longer exists");
             else if (prefab == null || !Classify(prefab, zdo, out kind, out tier, out entrance)) result = OperationResponse<MovePlan>.Rejected("this kind of object cannot be moved yet");
-            else if (GroundShapeRefused(op, kind, levelGround, zdo, requested, out string shapeReason)) result = OperationResponse<MovePlan>.Rejected(shapeReason);
+            else if (!entrance && GroundShapeRefused(op, kind, levelGround, zdo, requested, out string shapeReason)) result = OperationResponse<MovePlan>.Rejected(shapeReason);
             else
             {
                 Pose current = PoseConvert.From(zdo.GetPosition(), zdo.GetRotation());
