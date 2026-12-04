@@ -17,6 +17,7 @@ namespace MoveIt.Features.Moves.Infrastructure
         /// <summary>Modifier -> the network view of the location proxy that holds it (null when it belongs to no location). Cleared when it grows large: a lookup is cheap to redo.</summary>
         static readonly Dictionary<TerrainModifier, ZNetView> Owners = new Dictionary<TerrainModifier, ZNetView>();
         static readonly Dictionary<TerrainModifier, float> FirstSeen = new Dictionary<TerrainModifier, float>();
+        static readonly HashSet<TerrainModifier> Settled = new HashSet<TerrainModifier>();
         const float SettleSeconds = 10f;
         const int MaxCached = 2048;
         static int Described;
@@ -50,13 +51,19 @@ namespace MoveIt.Features.Moves.Infrastructure
                 bool known = Owners.TryGetValue(modifier, out ZNetView view);
                 // The modifier is first seen in Awake, while LocationProxy.SpawnLocation is still instantiating the prefab: the parent (the proxy) is set only afterwards,
                 // so a "no proxy" answer is only trusted after SettleSeconds.
-                if (known && view == null && FirstSeen.TryGetValue(modifier, out float seen) && Time.time - seen < SettleSeconds) known = false;
+                if (known && view == null && !Settled.Contains(modifier))
+                {
+                    // look again at every call until SettleSeconds have passed, and once more when they have (then the answer is final)
+                    known = false;
+                    if (FirstSeen.TryGetValue(modifier, out float seen) && Time.time - seen >= SettleSeconds) Settled.Add(modifier);
+                }
                 if (!known)
                 {
-                    if (Owners.Count >= MaxCached) { Owners.Clear(); FirstSeen.Clear(); }
+                    if (Owners.Count >= MaxCached) { Owners.Clear(); FirstSeen.Clear(); Settled.Clear(); }
                     LocationProxy proxy = modifier.GetComponentInParent<LocationProxy>();
                     view = proxy != null ? proxy.GetComponent<ZNetView>() : null;
                     if (!FirstSeen.ContainsKey(modifier)) FirstSeen[modifier] = Time.time;
+                    if (view != null) Settled.Add(modifier);
                     Owners[modifier] = view;
                     if (Described < 60)
                     {
