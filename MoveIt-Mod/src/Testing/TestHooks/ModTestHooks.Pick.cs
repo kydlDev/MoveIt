@@ -93,7 +93,52 @@ namespace MoveIt.Testing.TestHooks
             // the real tool aims at the ground, so the new height follows the ground there; the object keeps its height above the ground it stood on (the ancient station sat 60 m under the new ground when only x changed)
             Vector3 at = go.transform.position;
             float dy = ZoneSystem.instance == null ? 0f : ZoneSystem.instance.GetGroundHeight(at + new Vector3(dx, 0f, 0f)) - ZoneSystem.instance.GetGroundHeight(at);
-            return SendOp(MoveOp.Move, go, _pickedLevel, new Vector3(dx, dy, 0f), true) + " dx=" + dx.ToString("0", C) + " dy=" + dy.ToString("0.0", C);
+            _awayOffset = new Vector3(dx, dy, 0f);
+            _awayTries = 1;
+            _awaySentAt = Time.time;
+            StandBetween(at, at + _awayOffset);
+            return SendOp(MoveOp.Move, go, _pickedLevel, _awayOffset, true) + " dx=" + dx.ToString("0", C) + " dy=" + dy.ToString("0.0", C);
+        }
+
+        static Vector3 _awayOffset;
+        static int _awayTries;
+        static float _awaySentAt;
+        const int AwayMaxTries = 25;
+
+        /// The real tool aims at a spot within the player's reach, so the old AND the new ground are always loaded around the player. A lab move is sent from wherever the test stands (diag6: the new spot, 40 to 100 m east, had no tiles) - stand halfway so both are loaded.
+        static string StandBetween(Vector3 oldAt, Vector3 newAt)
+        {
+            Player p = Player.m_localPlayer;
+            if (p == null) return "no player";
+            Vector3 mid = (oldAt + newAt) * 0.5f;
+            bool bothLoaded = ZoneSystem.instance != null && ZoneSystem.instance.IsZoneLoaded(oldAt) && ZoneSystem.instance.IsZoneLoaded(newAt);
+            string result = "both spots already loaded: player stays";
+            if (!bothLoaded)
+            {
+                float y = ZoneSystem.instance != null && ZoneSystem.instance.IsZoneLoaded(mid) ? ZoneSystem.instance.GetGroundHeight(mid) : oldAt.y;
+                p.transform.position = new Vector3(mid.x, Mathf.Max(y, oldAt.y) + 3f, mid.z);
+                Rigidbody body = p.GetComponent<Rigidbody>();
+                if (body != null) body.linearVelocity = Vector3.zero;
+                result = "player stands halfway at " + mid.x.ToString("0", C) + "," + mid.z.ToString("0", C);
+            }
+            ModLog.Decision("test hook stand between", bothLoaded ? "stay" : "halfway", $"old={oldAt:F0}, new={newAt:F0}, old loaded={ZoneSystem.instance != null && ZoneSystem.instance.IsZoneLoaded(oldAt)}, new loaded={ZoneSystem.instance != null && ZoneSystem.instance.IsZoneLoaded(newAt)}");
+            return result;
+        }
+
+        /// A refusal because the new ground is not loaded yet is sent again after a second (up to AwayMaxTries times): the tiles need a few frames after the player came closer. Returns what was done, for the log.
+        static string ResendAway(GameObject go)
+        {
+            string last = MoveNetwork.LastResult;
+            string result = "no resend";
+            bool notLoaded = last != null && last.StartsWith("refused", System.StringComparison.Ordinal) && last.IndexOf("not loaded", System.StringComparison.Ordinal) >= 0;
+            if (notLoaded && _awayTries > 0 && _awayTries < AwayMaxTries && Time.time - _awaySentAt >= 1f && go != null)
+            {
+                _awayTries++;
+                _awaySentAt = Time.time;
+                result = "resent (try " + _awayTries + "): " + SendOp(MoveOp.Move, go, _pickedLevel, _awayOffset, true);
+            }
+            if (ModLog.IsDue("ModTestHooks.ResendAway", 2d)) ModLog.Every("ModTestHooks.ResendAway", 2d, $"ModTestHooks.ResendAway: last='{last}', not loaded={notLoaded}, tries={_awayTries}/{AwayMaxTries} -> {result}");
+            return result;
         }
 
         /// "moved" once the picked object stands more than 1 m from where it was picked, else "waiting".
@@ -102,6 +147,7 @@ namespace MoveIt.Testing.TestHooks
         {
             GameObject go = PickedObject();
             bool moved = go != null && Vector3.Distance(go.transform.position, _pickedStart) > 1f;
+            if (!moved && _awayTries > 0) ResendAway(go);
             // the server's last answer goes into the text, so a test that waits for the move shows WHY it did not happen (a refusal reads "dungeons and dungeon entrances are never moved")
             return moved ? "moved" : "waiting (picked " + (go != null) + ", last result: " + MoveNetwork.LastResult + ")";
         }
@@ -158,6 +204,7 @@ namespace MoveIt.Testing.TestHooks
             _pickedRadius = loc.m_exteriorRadius;
             _pickedInterior = Features.Moves.Infrastructure.LocationMover.HoldsDungeon(best.gameObject) ? Mathf.Max(1f, loc.m_interiorRadius) : 0f;      // set only for a real dungeon entrance (teleport / generator)
             MoveNetwork.ClearLastResult();
+            _awayTries = 0;          // a resend belongs to the move of THIS pick only
             return "picked " + loc.m_prefabName + " (" + tier + ", needs level " + _pickedLevel + ") at " + _pickedStart.x.ToString("0.0", C) + "," + _pickedStart.y.ToString("0.0", C) + "," + _pickedStart.z.ToString("0.0", C) + wanted;
         }
 
