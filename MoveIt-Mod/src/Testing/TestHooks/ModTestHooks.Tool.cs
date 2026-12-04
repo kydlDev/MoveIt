@@ -32,6 +32,8 @@ namespace MoveIt.Testing.TestHooks
             return "holding the Move Tool, level " + level;
         }
 
+        /// The aim ray of a lab move starts this high above the aimed point and looks straight down: trees, rocks and walls between the player and the spot cannot stop it (reach is 20 m, the ray 25 m).
+        const float AimHeight = 15f;
         static Vector3 _toolAimTo, _toolStand;
         static bool _toolStood;
 
@@ -62,8 +64,8 @@ namespace MoveIt.Testing.TestHooks
             Vector3 stand = at + Vector3.left * 10f;
             var standAt = new Vector3(stand.x, (ZoneSystem.instance != null && ZoneSystem.instance.IsZoneLoaded(stand) ? ZoneSystem.instance.GetGroundHeight(stand) : ground) + 2f, stand.z);
             PlacePlayer(standAt);
-            MoveToolController.ScriptedAimFrom = standAt + Vector3.up * 1.6f;
             MoveToolController.ScriptedAimAt = new Vector3(at.x, Mathf.Max(ground, at.y) + 0.3f, at.z);
+            MoveToolController.ScriptedAimFrom = MoveToolController.ScriptedAimAt.Value + Vector3.up * AimHeight;
             string text = "aiming the tool at " + MoveToolController.ScriptedAimAt.Value.ToString("F1");
             ModLog.Verbose($"ModTestHooks.ToolAimAtPicked: returns {text}");
             return text;
@@ -97,12 +99,12 @@ namespace MoveIt.Testing.TestHooks
             else
             {
                 MoveToolController.ScriptedAimAt = new Vector3(_toolAimTo.x, ZoneSystem.instance.GetGroundHeight(_toolAimTo), _toolAimTo.z);
+                MoveToolController.ScriptedAimFrom = MoveToolController.ScriptedAimAt.Value + Vector3.up * AimHeight;
                 if (!_toolStood)
                 {
                     _toolStood = true;
                     var onGround = new Vector3(_toolStand.x, ZoneSystem.instance.GetGroundHeight(_toolStand) + 2f, _toolStand.z);
                     PlacePlayer(onGround);
-                    MoveToolController.ScriptedAimFrom = onGround + Vector3.up * 1.6f;
                 }
             }
             if (ModLog.IsDue("ModTestHooks.ToolAimReady", 2d)) ModLog.Every("ModTestHooks.ToolAimReady", 2d, $"ModTestHooks.ToolAimReady: returns {ready} (new spot {_toolAimTo:F0})");

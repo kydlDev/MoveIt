@@ -31,6 +31,9 @@ namespace MoveIt.Features.Tool.Infrastructure
         /// <summary>Test seam (D-033): while set, the aim ray goes from the camera to this point instead of along the camera's view, so a test aims the REAL tool without a mouse. Null in play.</summary>
         internal static Vector3? ScriptedAimAt;
 
+        /// <summary>Test seam (D-033): the object the tool has picked up (null when none).</summary>
+        internal static GameObject TestPicked => _picked;
+
         /// <summary>Test seam (D-033): with ScriptedAimAt, where the aim ray starts (the player's eye) instead of the camera, which follows a teleported player late. Null in play.</summary>
         internal static Vector3? ScriptedAimFrom;
 

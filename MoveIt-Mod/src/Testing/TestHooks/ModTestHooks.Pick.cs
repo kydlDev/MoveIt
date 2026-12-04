@@ -70,9 +70,9 @@ namespace MoveIt.Testing.TestHooks
             return n;
         }
 
-        /// Moves the picked object east by 2 x its exterior radius + `extra` m (at least 14 m), so the new spot does not overlap the old one. Returns "sent ..." or why not.
-        [TestHook("MoveIt.pickedMoveAway")]
-        static string PickedMoveAway(double extra = 12)
+        /// The OLD way to move the picked object east (diagnosis only; D-033: the tests move with the tool in hand, MoveIt.pickedMoveAway): sends the move through the network call. Returns "sent ..." or why not.
+        [TestHook("MoveIt.pickedMoveAwayDirect")]
+        static string PickedMoveAwayDirect(double extra = 12)
         {
             GameObject go = PickedObject();
             if (go == null) return "nothing picked, or it is not loaded";
@@ -156,9 +156,10 @@ namespace MoveIt.Testing.TestHooks
         {
             GameObject go = PickedObject();
             bool moved = go != null && Vector3.Distance(go.transform.position, _pickedStart) > 1f;
+            if (!moved && _tmStep != ToolMoveStep.None) ToolMoveTick(go);
             if (!moved && _awayTries > 0) ResendAway(go);
             // the server's last answer goes into the text, so a test that waits for the move shows WHY it did not happen (a refusal reads "dungeons and dungeon entrances are never moved")
-            return moved ? "moved" : "waiting (picked " + (go != null) + ", last result: " + MoveNetwork.LastResult + ")";
+            return moved ? "moved" : "waiting (picked " + (go != null) + ", last result: " + MoveNetwork.LastResult + (_tmNote.Length > 0 ? ", tool: " + _tmNote : "") + ")";
         }
 
         /// "back" once the picked object stands within 1 m of where it was picked (after an undo or a reset), else "away d=<metres>" (an undo / reset is only done when this says back).
