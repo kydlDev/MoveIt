@@ -32,6 +32,16 @@ namespace MoveIt.Core
             if (On) Sink(message);
         }
 
+        /// <summary>True when <see cref="Every"/> would write a line for this key now (nothing is recorded): per-cell and per-frame code asks first and builds the text only then (PROJECT_RULES 38).</summary>
+        public static bool Due(string key, double seconds)
+        {
+            bool due = On;
+            if (due)
+                lock (LastWritten)
+                    due = !LastWritten.TryGetValue(key, out long last) || Clock.ElapsedMilliseconds - last >= seconds * 1000d;
+            return due;
+        }
+
         /// <summary>Writes the line at most once per <paramref name="seconds"/> for this key (code that runs every frame). Expected outcome: true when written.</summary>
         public static bool Every(string key, double seconds, string message)
         {

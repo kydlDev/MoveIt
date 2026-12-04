@@ -48,8 +48,21 @@ namespace MoveIt.Features.Moves.Domain
         internal static bool IsWideEdit(float levelDelta)
         {
             bool wide = Math.Abs(levelDelta) > GameEditLimit;
-            if (RuleLog.IsOn()) RuleLog.Verbose($"GroundShapeRules.IsWideEdit({levelDelta}): returns {wide}");
+            // called once per cell of a tile with wide edits (thousands per rebuild; diag6: 85 % of the whole game log): a constant, throttled line, never the value
+            if (RuleLog.IsOn() && RuleLog.Due("GroundShapeRules.IsWideEdit", 2d)) RuleLog.Every("GroundShapeRules.IsWideEdit", 2d, $"GroundShapeRules.IsWideEdit({levelDelta}): returns {wide} (one of thousands per tile, one line per 2 s)");
             return wide;
+        }
+
+        /// <summary>
+        /// A moved location's OWN terrain modifiers (the flatten / smooth objects of its prefab, e.g. StoneTowerRuins05: level 5-8 m, smooth 9-15 m) are switched off while it stands away from its
+        /// original spot: they would shape the ground a second time on top of the copied ground shape (diag7: the ground came out up to 22 m off the shape that was meant). Back at the original
+        /// spot (no undo steps left) they work again. Expected outcome: true while the location stands away from where it was generated.
+        /// </summary>
+        internal static bool OwnModifiersOff(int stepsLeft)
+        {
+            bool off = stepsLeft > 0;
+            if (RuleLog.IsOn()) RuleLog.Verbose($"GroundShapeRules.OwnModifiersOff(stepsLeft={stepsLeft}): returns {off}");
+            return off;
         }
     }
 }

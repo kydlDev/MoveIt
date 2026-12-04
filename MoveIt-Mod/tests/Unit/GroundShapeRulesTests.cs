@@ -59,5 +59,18 @@ namespace MoveIt.Tests.Unit
             Assert.That(GroundShapeRules.IsWideEdit(8.01f), Is.True);
             Assert.That(GroundShapeRules.IsWideEdit(-21f), Is.True);
         }
+
+        [Test]
+        public void A_location_away_from_its_original_spot_has_its_own_terrain_modifiers_off()
+        {
+            Assert.That(GroundShapeRules.OwnModifiersOff(1), Is.True);
+            Assert.That(GroundShapeRules.OwnModifiersOff(5), Is.True);
+        }
+
+        [Test]
+        public void A_location_back_at_its_original_spot_has_its_own_terrain_modifiers_on_again()
+        {
+            Assert.That(GroundShapeRules.OwnModifiersOff(0), Is.False);
+        }
     }
 }

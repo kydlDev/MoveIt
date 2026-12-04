@@ -113,6 +113,7 @@ namespace MoveIt.Features.Moves.Infrastructure
                 List<ZNetView> parts = kind == MoveKind.Location ? LocationMover.Parts(zdo, LocationMover.ZoneLocationOf(zdo)?.m_exteriorRadius ?? 20f) : null;
                 int half = FootprintHalfSide(zdo, parts);
                 Apply(zdo, r.Value);
+                if (kind == MoveKind.Location) OwnTerrainMods.Set(zdo, GroundShapeRules.OwnModifiersOff(r.Value.StepsLeft));      // before any ground is written: the ground is rebuilt without them
                 if (parts != null) LocationMover.MoveWith(zdo, r.Value, parts);
                 if (levelGround) DoGround(r.Value, half, kind);
                 HistoryPersistence.MarkDirty();
@@ -149,11 +150,14 @@ namespace MoveIt.Features.Moves.Infrastructure
         static void DoGround(MovePlan plan, int half, MoveKind kind)
         {
             Vector3 from = PoseConvert.Position(plan.From), to = PoseConvert.Position(plan.To);
-            GroundOps.ShapeSamples shape = kind == MoveKind.Location ? GroundOps.SampleShape(from, to, YawChange(plan.From, plan.To), half) : null;
+            // back at the original spot (no undo steps left) a location's own modifiers shape the ground again: the original ground comes back by itself, no shape copy and no flat level
+            bool atOriginal = kind == MoveKind.Location && !GroundShapeRules.OwnModifiersOff(plan.StepsLeft);
+            GroundOps.ShapeSamples shape = kind == MoveKind.Location && !atOriginal ? GroundOps.SampleShape(from, to, YawChange(plan.From, plan.To), half) : null;
             bool restored = GroundOps.Restore(from, half);
             bool shaped = shape != null && GroundOps.ApplyShape(shape, to, half, to.y);
-            bool levelled = shaped || GroundOps.Level(to, to.y, half);
-            ModLog.Verbose($"MoveNetwork.DoGround: old spot {from:F1} restored={restored}, new spot {to:F1} shaped={shaped} levelled={levelled}, half side={half}");
+            bool original = atOriginal && GroundOps.Restore(to, half);      // clears every edit at the original spot and pokes its tiles, so the modifiers that are back there work on natural ground
+            bool levelled = shaped || original || GroundOps.Level(to, to.y, half);
+            ModLog.Verbose($"MoveNetwork.DoGround: old spot {from:F1} restored={restored}, new spot {to:F1} shaped={shaped} atOriginal={atOriginal} originalRestored={original} levelled={levelled}, half side={half}");
         }
 
         /// <summary>Degrees the object turns in this move (yaw, as Unity writes it).</summary>
