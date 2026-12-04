@@ -16,6 +16,8 @@ namespace MoveIt.Features.Moves.Infrastructure
 
         /// <summary>Modifier -> the network view of the location proxy that holds it (null when it belongs to no location). Cleared when it grows large: a lookup is cheap to redo.</summary>
         static readonly Dictionary<TerrainModifier, ZNetView> Owners = new Dictionary<TerrainModifier, ZNetView>();
+        static readonly Dictionary<TerrainModifier, float> FirstSeen = new Dictionary<TerrainModifier, float>();
+        const float SettleSeconds = 10f;
         const int MaxCached = 2048;
         static int Described;
 
@@ -45,11 +47,16 @@ namespace MoveIt.Features.Moves.Infrastructure
             bool off = false;
             if (modifier != null)
             {
-                if (!Owners.TryGetValue(modifier, out ZNetView view))
+                bool known = Owners.TryGetValue(modifier, out ZNetView view);
+                // The modifier is first seen in Awake, while LocationProxy.SpawnLocation is still instantiating the prefab: the parent (the proxy) is set only afterwards,
+                // so a "no proxy" answer is only trusted after SettleSeconds.
+                if (known && view == null && FirstSeen.TryGetValue(modifier, out float seen) && Time.time - seen < SettleSeconds) known = false;
+                if (!known)
                 {
-                    if (Owners.Count >= MaxCached) Owners.Clear();
+                    if (Owners.Count >= MaxCached) { Owners.Clear(); FirstSeen.Clear(); }
                     LocationProxy proxy = modifier.GetComponentInParent<LocationProxy>();
                     view = proxy != null ? proxy.GetComponent<ZNetView>() : null;
+                    if (!FirstSeen.ContainsKey(modifier)) FirstSeen[modifier] = Time.time;
                     Owners[modifier] = view;
                     if (Described < 60)
                     {
