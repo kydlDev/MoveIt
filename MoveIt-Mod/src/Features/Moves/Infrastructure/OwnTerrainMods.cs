@@ -33,6 +33,18 @@ namespace MoveIt.Features.Moves.Infrastructure
             return result;
         }
 
+        /// <summary>Diagnosis text for one modifier: the proxy found above it now, its own ZNetView, the flag, the cached owner. Expected outcome: a short text.</summary>
+        internal static string Describe(TerrainModifier modifier)
+        {
+            LocationProxy proxy = modifier.GetComponentInParent<LocationProxy>();
+            ZNetView view = proxy != null ? proxy.GetComponent<ZNetView>() : null;
+            ZDO zdo = view != null && view.IsValid() ? view.GetZDO() : null;
+            bool cached = Owners.TryGetValue(modifier, out ZNetView owner);
+            string text = $"[proxy={proxy != null} view={view != null} zdo={zdo != null} flag={(zdo != null ? zdo.GetInt(Key, 0) : -1)} cached={cached}/{owner != null} settled={Settled.Contains(modifier)} root={modifier.transform.root.name}]";
+            ModLog.Verbose($"OwnTerrainMods.Describe({modifier.name}): returns {text}");
+            return text;
+        }
+
         /// <summary>Server: sets or clears the flag of a location. Expected outcome: true when the ZDO holds the wanted state afterwards.</summary>
         internal static bool Set(ZDO zdo, bool off)
         {
