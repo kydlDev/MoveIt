@@ -1,0 +1,274 @@
+{
+  "name": "move-spot-tool-stonetowerruins05",
+  "description": "WITH THE MOVE TOOL IN HAND (D-033: aim, pick and place through MoveToolController, not the move hook): move StoneTowerRuins05 at 2624,-3772 (mountain, seed TestWorld) with Level Ground on: new spot has no void, old spot is natural ground again; screenshots.",
+  "timeout": 220,
+  "steps": [
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "regex": "^god=True, .*dead=False, .*$",
+      "label": "step 1: god mode state before anything else (read-only)",
+      "stop": true
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.arena",
+      "contains": "arena at",
+      "label": "start on the arena spot"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.teleportToLocation",
+      "args": {
+        "name": "StoneTowerRuins05",
+        "x": 2624,
+        "z": -3772,
+        "minOrigin": 0
+      },
+      "contains": "teleporting",
+      "label": "go to StoneTowerRuins05 @ 2624,-3772"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "regex": "^god=True, .*dead=False, .*$",
+      "label": "god mode right after the teleport was sent (departure)"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.worldReady",
+        "expect": "true"
+      },
+      "timeout": 120
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.godState",
+      "regex": "^god=True, .*dead=False, .*$",
+      "label": "god mode after arrival (world ready)"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.locationList",
+      "args": {
+        "name": "StoneTowerRuins05",
+        "x": 2624,
+        "z": -3772,
+        "max": 3
+      },
+      "contains": "list:",
+      "label": "the game's location list for StoneTowerRuins05 @ 2624,-3772"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.locationNear",
+        "args": {
+          "name": "StoneTowerRuins05",
+          "radius": 200
+        },
+        "expect": "true"
+      },
+      "timeout": 90
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickLocation",
+      "args": {
+        "name": "StoneTowerRuins05",
+        "radius": 200
+      },
+      "contains": "picked StoneTowerRuins05 (",
+      "label": "find StoneTowerRuins05 @ 2624,-3772"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.groundBaseline",
+      "contains": "baseline natural=",
+      "label": "ground at the old spot of StoneTowerRuins05 @ 2624,-3772 BEFORE the move (baseline)"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.holesBaseline",
+      "contains": "baseline",
+      "label": "void points of StoneTowerRuins05 @ 2624,-3772 before the move"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 40,
+        "height": 25
+      },
+      "contains": "looking",
+      "label": "view the old spot"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "BEFORE StoneTowerRuins05 @ 2624,-3772"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.holdTool",
+      "args": { "level": 3 },
+      "contains": "holding the Move Tool",
+      "label": "take the Move Tool (level 3) in the hand"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.toolAimAtPicked",
+      "contains": "aiming the tool at",
+      "label": "stand 10 m from StoneTowerRuins05 and aim the tool at it"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.toolClick",
+      "contains": "click done: ghost before=False",
+      "label": "left click: the tool picks up StoneTowerRuins05"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.toolAimAway",
+      "contains": "new spot",
+      "label": "walk to the new spot (player stands 8 m west of it)"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.toolAimReady",
+        "expect": "true"
+      },
+      "timeout": 60
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.toolState",
+      "contains": "ghost=True",
+      "label": "the ghost follows the aim (diagnosis)"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.toolClick",
+      "contains": "click done: ghost before=True",
+      "label": "left click: the tool places StoneTowerRuins05 at the aimed spot"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.pickedMoved",
+        "expect": "moved"
+      },
+      "timeout": 30
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": false,
+        "back": 40,
+        "height": 25
+      },
+      "contains": "looking",
+      "label": "go to the new spot (so its zone is loaded)"
+    },
+    {
+      "do": "wait",
+      "seconds": 8
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedHoleList",
+      "contains": "centre",
+      "label": "where the void points of StoneTowerRuins05 @ 2624,-3772 are (diagnosis, never fails on the numbers)"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.holesVsBaseline",
+      "contains": "result ok",
+      "label": "new spot of StoneTowerRuins05 @ 2624,-3772: no more void than before the move"
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER new spot StoneTowerRuins05 @ 2624,-3772"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedLook",
+      "args": {
+        "atOld": true,
+        "back": 40,
+        "height": 25
+      },
+      "contains": "looking",
+      "label": "go to the old spot"
+    },
+    {
+      "do": "wait",
+      "seconds": 8
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.oldSpotVsBaseline",
+      "contains": "within=yes",
+      "label": "old spot of StoneTowerRuins05 @ 2624,-3772: natural height back (or as before the move)"
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "AFTER old spot StoneTowerRuins05 @ 2624,-3772"
+    },
+    {
+      "do": "hook",
+      "name": "MoveIt.pickedReset",
+      "contains": "sent",
+      "label": "reset StoneTowerRuins05 @ 2624,-3772 to its original spot"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "MoveIt.pickedHome",
+        "contains": "home d="
+      },
+      "timeout": 30
+    },
+    {
+      "do": "cleanArena"
+    }
+  ],
+  "asserts": [
+    {
+      "check": "hook",
+      "name": "kc.errorsThisTest",
+      "expect": "errors 0"
+    },
+    {
+      "check": "noErrors",
+      "source": "MoveIt"
+    }
+  ]
+}

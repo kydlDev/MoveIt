@@ -28,6 +28,27 @@ namespace MoveIt.Features.Tool.Infrastructure
         static Pose _requested, _original;
         static int _mask;
 
+        /// <summary>Test seam (D-033): while set, the aim ray goes from the camera to this point instead of along the camera's view, so a test aims the REAL tool without a mouse. Null in play.</summary>
+        internal static Vector3? ScriptedAimAt;
+
+        /// <summary>Test seam (D-033): the left click of the tool, through the same code as the mouse (pick when nothing is held, place when the ghost follows). Expected outcome: a text with the phase and the picked object afterwards.</summary>
+        internal static string TestClick(Player player)
+        {
+            bool ghostBefore = Session.HasGhost;
+            OnLeftClick(player);
+            string text = $"click done: ghost before={ghostBefore}, phase now {Session.Phase}, picked={(_picked != null ? _picked.name : "<none>")}";
+            ModLog.Verbose($"MoveToolController.TestClick: returns {text}");
+            return text;
+        }
+
+        /// <summary>Test seam (D-033): what the tool state is now (phase, ghost, picked object, requested spot). Expected outcome: one line of text.</summary>
+        internal static string TestState()
+        {
+            string text = $"phase {Session.Phase}, ghost={Session.HasGhost}, picked={(_picked != null ? _picked.name : "<none>")}, requested={PoseConvert.Position(_requested):F1}, aim={(ScriptedAimAt.HasValue ? ScriptedAimAt.Value.ToString("F1") : "camera")}, level ground={Session.LevelGround}";
+            ModLog.Verbose($"MoveToolController.TestState: returns {text}");
+            return text;
+        }
+
         /// <summary>One frame with the tool in hand. Expected outcome: true when the frame was handled (vanilla placement must not run).</summary>
         internal static bool Update(Player player, bool takeInput)
         {
@@ -205,7 +226,8 @@ namespace MoveIt.Features.Tool.Infrastructure
             hit = default;
             Camera cam = GameCamera.instance != null ? GameCamera.instance.GetComponent<Camera>() : null;
             if (cam == null) { if (RuleLog.IsOn()) ModLog.Every("MoveToolController.Cast:207", 2d, $"MoveToolController.Cast: returns false because there is no camera (GameCamera.instance missing={GameCamera.instance == null}) (line 207)"); return false; }
-            { var returnedAt208 = Physics.Raycast(cam.transform.position, cam.transform.forward, out hit, ModSettings.MaxReach.Value + 5f, Mask); if (RuleLog.IsOn()) ModLog.Every("MoveToolController.Cast:208", 2d, $"MoveToolController.Cast: returns {returnedAt208} (line 208)"); return returnedAt208; }
+            Vector3 direction = ScriptedAimAt.HasValue ? (ScriptedAimAt.Value - cam.transform.position).normalized : cam.transform.forward;
+            { var returnedAt208 = Physics.Raycast(cam.transform.position, direction, out hit, ModSettings.MaxReach.Value + 5f, Mask); if (RuleLog.IsOn()) ModLog.Every("MoveToolController.Cast:208", 2d, $"MoveToolController.Cast: returns {returnedAt208} (line 208)"); return returnedAt208; }
         }
 
         /// <summary>What the player aims at, as the object to move: a player's own piece; else the whole world location the spot belongs to (its proxy); else a piece, tree, rock or pickable.</summary>

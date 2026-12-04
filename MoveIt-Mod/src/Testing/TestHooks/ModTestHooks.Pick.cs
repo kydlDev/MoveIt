@@ -76,6 +76,17 @@ namespace MoveIt.Testing.TestHooks
         {
             GameObject go = PickedObject();
             if (go == null) return "nothing picked, or it is not loaded";
+            Vector3 at = go.transform.position;
+            _awayOffset = AwayOffsetFor(go, extra);
+            _awayTries = 1;
+            _awaySentAt = Time.time;
+            StandBetween(at, at + _awayOffset);
+            return SendOp(MoveOp.Move, go, _pickedLevel, _awayOffset, true) + " dx=" + _awayOffset.x.ToString("0", C) + " dy=" + _awayOffset.y.ToString("0.0", C);
+        }
+
+        /// How far the picked object is moved away: east by 2 x its exterior radius + `extra` m (further when the tool's ground square needs it), the height following the ground there. Shared by the hook-driven move and the move with the tool in hand.
+        static Vector3 AwayOffsetFor(GameObject go, double extra)
+        {
             float dx = Mathf.Max(14f, 2f * _pickedRadius + (float)extra);
             // the tool levels a square of its own half side around the new spot, plus a blend, and the old-spot check samples 10 m around the old centre: the spots must be further apart than that
             // (gate2: WoodHouse1 moved 28 m with a 39 m square, StoneHouse3 24/26, RockSpire1 20/29, SwampHut1 28/12 all read the NEW level at the old centre)
@@ -93,11 +104,9 @@ namespace MoveIt.Testing.TestHooks
             // the real tool aims at the ground, so the new height follows the ground there; the object keeps its height above the ground it stood on (the ancient station sat 60 m under the new ground when only x changed)
             Vector3 at = go.transform.position;
             float dy = ZoneSystem.instance == null ? 0f : ZoneSystem.instance.GetGroundHeight(at + new Vector3(dx, 0f, 0f)) - ZoneSystem.instance.GetGroundHeight(at);
-            _awayOffset = new Vector3(dx, dy, 0f);
-            _awayTries = 1;
-            _awaySentAt = Time.time;
-            StandBetween(at, at + _awayOffset);
-            return SendOp(MoveOp.Move, go, _pickedLevel, _awayOffset, true) + " dx=" + dx.ToString("0", C) + " dy=" + dy.ToString("0.0", C);
+            var offset = new Vector3(dx, dy, 0f);
+            ModLog.Verbose($"ModTestHooks.AwayOffsetFor({go.name}): returns {offset}");
+            return offset;
         }
 
         static Vector3 _awayOffset;

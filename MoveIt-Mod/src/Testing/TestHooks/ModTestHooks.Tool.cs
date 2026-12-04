@@ -32,6 +32,99 @@ namespace MoveIt.Testing.TestHooks
             return "holding the Move Tool, level " + level;
         }
 
+        static Vector3 _toolAimTo, _toolStand;
+        static bool _toolStood;
+
+        /// Puts the local player at `at` without any speed (a lab test stands where the tool's reach needs it). Expected outcome: true when there was a player.
+        static bool PlacePlayer(Vector3 at)
+        {
+            Player p = Player.m_localPlayer;
+            if (p != null)
+            {
+                p.transform.position = at;
+                Rigidbody body = p.GetComponent<Rigidbody>();
+                if (body != null) body.linearVelocity = Vector3.zero;
+            }
+            bool placed = p != null;
+            ModLog.Verbose($"ModTestHooks.PlacePlayer({at:F1}): returns {placed}");
+            return placed;
+        }
+
+        /// Moves with the tool in hand (user 2026-12-04, D-033): aims the REAL Move Tool controller at the picked object (the ground at its origin), so the next MoveIt.toolClick picks it up like a mouse click would. Hold the tool first (MoveIt.holdTool).
+        [TestHook("MoveIt.toolAimAtPicked")]
+        static string ToolAimAtPicked()
+        {
+            GameObject go = PickedObject();
+            if (go == null) return "nothing picked, or it is not loaded";
+            Vector3 at = go.transform.position;
+            float ground = ZoneSystem.instance != null ? ZoneSystem.instance.GetGroundHeight(at) : at.y;
+            // a player holding the tool stands within its reach of what he picks: 10 m west of the object, a little above the ground
+            Vector3 stand = at + Vector3.left * 10f;
+            PlacePlayer(new Vector3(stand.x, (ZoneSystem.instance != null && ZoneSystem.instance.IsZoneLoaded(stand) ? ZoneSystem.instance.GetGroundHeight(stand) : ground) + 2f, stand.z));
+            MoveToolController.ScriptedAimAt = new Vector3(at.x, Mathf.Max(ground, at.y) + 0.3f, at.z);
+            string text = "aiming the tool at " + MoveToolController.ScriptedAimAt.Value.ToString("F1");
+            ModLog.Verbose($"ModTestHooks.ToolAimAtPicked: returns {text}");
+            return text;
+        }
+
+        /// Moves with the tool in hand: chooses the new spot (the same distance as MoveIt.pickedMoveAway) and stands the player where both spots are loaded. The aim is set by MoveIt.toolAimReady once the ground at the new spot is loaded.
+        [TestHook("MoveIt.toolAimAway")]
+        static string ToolAimAway(double extra = 12)
+        {
+            GameObject go = PickedObject();
+            if (go == null) return "nothing picked, or it is not loaded";
+            Vector3 at = go.transform.position;
+            _awayOffset = AwayOffsetFor(go, extra);
+            _awayTries = 0;
+            _toolStood = false;
+            _toolAimTo = at + _awayOffset;
+            // a player with the tool walks to the new spot (the reach is 20 m): stand 8 m west of it, above the ground, and hold there until its tiles are loaded
+            _toolStand = new Vector3(_toolAimTo.x - 8f, Mathf.Max(at.y, _toolAimTo.y) + 3f, _toolAimTo.z);
+            PlacePlayer(_toolStand);
+            string text = "new spot " + _toolAimTo.x.ToString("0", C) + "," + _toolAimTo.z.ToString("0", C) + " (player stands at " + _toolStand.x.ToString("0", C) + "," + _toolStand.z.ToString("0", C) + ")";
+            ModLog.Verbose($"ModTestHooks.ToolAimAway: returns {text}");
+            return text;
+        }
+
+        /// Moves with the tool in hand: true once the ground at the new spot is loaded and the tool is aimed at it (the ghost then follows it).
+        [TestHook("MoveIt.toolAimReady")]
+        static bool ToolAimReady()
+        {
+            bool ready = ZoneSystem.instance != null && ZoneSystem.instance.IsZoneLoaded(_toolAimTo);
+            if (!ready) PlacePlayer(_toolStand);
+            else
+            {
+                MoveToolController.ScriptedAimAt = new Vector3(_toolAimTo.x, ZoneSystem.instance.GetGroundHeight(_toolAimTo), _toolAimTo.z);
+                if (!_toolStood)
+                {
+                    _toolStood = true;
+                    PlacePlayer(new Vector3(_toolStand.x, ZoneSystem.instance.GetGroundHeight(_toolStand) + 2f, _toolStand.z));
+                }
+            }
+            if (ModLog.IsDue("ModTestHooks.ToolAimReady", 2d)) ModLog.Every("ModTestHooks.ToolAimReady", 2d, $"ModTestHooks.ToolAimReady: returns {ready} (new spot {_toolAimTo:F0})");
+            return ready;
+        }
+
+        /// The left click of the held Move Tool through the real controller: picks the aimed object, or places the ghost. Returns the tool state afterwards.
+        [TestHook("MoveIt.toolClick")]
+        static string ToolClick()
+        {
+            Player p = Player.m_localPlayer;
+            if (p == null) return "no player";
+            string text = MoveToolController.TestClick(p);
+            ModLog.Verbose($"ModTestHooks.ToolClick: returns {text}");
+            return text;
+        }
+
+        /// The state of the Move Tool controller: phase, ghost, picked object, requested spot, aim.
+        [TestHook("MoveIt.toolState")]
+        static string ToolState()
+        {
+            string text = MoveToolController.TestState();
+            ModLog.Verbose($"ModTestHooks.ToolState: returns {text}");
+            return text;
+        }
+
         static Camera _sideCam;
 
         /// A second camera drawn over the game view, `distance` m from the player's right hand: from the player's "right" side, the "front" or the "top" (user 2026-12-02: check where the tool sits in the hand). "off" removes it. Returns where it stands, or why not.
