@@ -92,6 +92,7 @@ namespace MoveIt.Bootstrap
             if (RuleLog.IsOn()) ModLog.Every("Plugin.Update", 2d, $"Plugin.Update: tick - installer={(_installer != null ? "installed" : "<none>")}, configWatcher={(_cfgWatcher != null ? "watching" : "<none>")}");
             if (_cfgWatcher != null) _cfgWatcher.Tick();
             MoveIt.Features.Moves.Infrastructure.SupportGrace.Tick();
+            MoveIt.Features.Moves.Infrastructure.GroundOps.TickShapeCheck();
         }
 
         void OnDestroy()

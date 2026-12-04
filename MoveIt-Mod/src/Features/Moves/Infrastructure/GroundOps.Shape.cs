@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using KydlCore.Common;
+using MoveIt.Core;
 using MoveIt.Features.Moves.Domain;
 using UnityEngine;
 
@@ -20,7 +21,10 @@ namespace MoveIt.Features.Moves.Infrastructure
         /// <summary>One ground point of the new square: its tile and index, the edit it wants before the object's height is added (a), and how much of the shape it gets (weight).</summary>
         internal readonly struct ShapeCell
         {
-            internal ShapeCell(Heightmap map, int index, float a, float weight) { Map = map; Index = index; A = a; Weight = weight; }
+            internal ShapeCell(Heightmap map, int index, float a, float weight, Vector3 world, float natural) { Map = map; Index = index; A = a; Weight = weight; World = world; Natural = natural; }
+            /// <summary>The ground point in world space (y unused) and the new spot's natural height there (for the check after the edit).</summary>
+            internal Vector3 World { get; }
+            internal float Natural { get; }
             internal Heightmap Map { get; }
             internal int Index { get; }
             internal float A { get; }
@@ -60,7 +64,7 @@ namespace MoveIt.Features.Moves.Infrastructure
                         if (!OldHeight(from.x + sx, from.z + sz, out float oldHeight) || !NaturalHeight(hm, new Vector3(wx, 0f, wz), out float natural))
                         { ModLog.Warn($"GroundOps.SampleShape: a ground tile near {to:F1} or {from:F1} is not loaded, no shape copied"); return null; }
                         float a = oldHeight - from.y - natural;
-                        samples.Cells.Add(new ShapeCell(hm, y * pitch + x, a, weight));
+                        samples.Cells.Add(new ShapeCell(hm, y * pitch + x, a, weight, new Vector3(wx, 0f, wz), natural));
                         if (weight >= 1f) { samples.MinA = Mathf.Min(samples.MinA, a); samples.MaxA = Mathf.Max(samples.MaxA, a); }
                     }
             }
@@ -100,8 +104,44 @@ namespace MoveIt.Features.Moves.Infrastructure
             if (ClutterSystem.instance != null) ClutterSystem.instance.ResetGrass(to, half * PaintReach);
             Flush(views);
             bool painted = Run(GroundRules.OpName("Paint", half), to, half);
+            LastShape = samples; LastShapeY = newY; LastShapeCentre = to; CheckShapeAt = Time.time + 3f;
             ModLog.Decision("copy ground shape", written > 0 && painted ? "written" : "not written", $"to={to:F1}, objectY={newY:F2}, half side={half}, points written={written}, tiles={touched.Count}, painted={painted}");
             return written > 0 && painted;
+        }
+
+        static ShapeSamples LastShape;
+        static float LastShapeY, CheckShapeAt;
+        static Vector3 LastShapeCentre;
+
+        /// <summary>
+        /// Every frame (Plugin.Update): 3 s after a shape was written, compares the ground the game really has with the ground that was meant, so a log shows whether the edit arrived
+        /// (diag6: pieces were still 1 to 7 m off the new ground). Expected outcome: the number of ground points checked this frame (0 when nothing is due).
+        /// </summary>
+        internal static int TickShapeCheck()
+        {
+            int checkedPoints = 0;
+            if (LastShape != null && Time.time >= CheckShapeAt)
+            {
+                ShapeSamples s = LastShape;
+                LastShape = null;
+                int off = 0;
+                float worst = 0f, sum = 0f;
+                Vector3 worstAt = LastShapeCentre;
+                float worstWanted = 0f, worstActual = 0f;
+                foreach (ShapeCell c in s.Cells)
+                {
+                    if (c.Weight < 1f || !Heightmap.GetHeight(c.World, out float actual)) continue;
+                    float wanted = c.Natural + GroundShapeRules.Edit(c.A, LastShapeY, 1f);
+                    float err = Mathf.Abs(actual - wanted);
+                    checkedPoints++;
+                    sum += err;
+                    if (err > 0.5f) off++;
+                    if (err > worst) { worst = err; worstAt = c.World; worstWanted = wanted; worstActual = actual; }
+                }
+                ModLog.Decision("ground shape check", off == 0 ? "as meant" : "differs", $"checked={checkedPoints}, off by more than 0.5 m={off}, mean error={(checkedPoints > 0 ? sum / checkedPoints : 0f):F2} m, worst={worst:F2} m at {worstAt - LastShapeCentre:F1} from the centre (wanted {worstWanted:F2}, got {worstActual:F2})");
+            }
+            if (RuleLog.IsOn()) ModLog.Every("GroundOps.TickShapeCheck", 2d, $"GroundOps.TickShapeCheck: returns {checkedPoints}, check pending={LastShape != null}");
+            return checkedPoints;
         }
 
         static bool OldHeight(float x, float z, out float height)
