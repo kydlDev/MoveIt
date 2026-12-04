@@ -60,7 +60,9 @@ namespace MoveIt.Testing.TestHooks
             float ground = ZoneSystem.instance != null ? ZoneSystem.instance.GetGroundHeight(at) : at.y;
             // a player holding the tool stands within its reach of what he picks: 10 m west of the object, a little above the ground
             Vector3 stand = at + Vector3.left * 10f;
-            PlacePlayer(new Vector3(stand.x, (ZoneSystem.instance != null && ZoneSystem.instance.IsZoneLoaded(stand) ? ZoneSystem.instance.GetGroundHeight(stand) : ground) + 2f, stand.z));
+            var standAt = new Vector3(stand.x, (ZoneSystem.instance != null && ZoneSystem.instance.IsZoneLoaded(stand) ? ZoneSystem.instance.GetGroundHeight(stand) : ground) + 2f, stand.z);
+            PlacePlayer(standAt);
+            MoveToolController.ScriptedAimFrom = standAt + Vector3.up * 1.6f;
             MoveToolController.ScriptedAimAt = new Vector3(at.x, Mathf.Max(ground, at.y) + 0.3f, at.z);
             string text = "aiming the tool at " + MoveToolController.ScriptedAimAt.Value.ToString("F1");
             ModLog.Verbose($"ModTestHooks.ToolAimAtPicked: returns {text}");
@@ -98,7 +100,9 @@ namespace MoveIt.Testing.TestHooks
                 if (!_toolStood)
                 {
                     _toolStood = true;
-                    PlacePlayer(new Vector3(_toolStand.x, ZoneSystem.instance.GetGroundHeight(_toolStand) + 2f, _toolStand.z));
+                    var onGround = new Vector3(_toolStand.x, ZoneSystem.instance.GetGroundHeight(_toolStand) + 2f, _toolStand.z);
+                    PlacePlayer(onGround);
+                    MoveToolController.ScriptedAimFrom = onGround + Vector3.up * 1.6f;
                 }
             }
             if (ModLog.IsDue("ModTestHooks.ToolAimReady", 2d)) ModLog.Every("ModTestHooks.ToolAimReady", 2d, $"ModTestHooks.ToolAimReady: returns {ready} (new spot {_toolAimTo:F0})");
