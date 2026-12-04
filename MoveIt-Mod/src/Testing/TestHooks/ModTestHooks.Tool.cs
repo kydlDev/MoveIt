@@ -69,6 +69,7 @@ namespace MoveIt.Testing.TestHooks
             foreach (Collider c in go.GetComponentsInChildren<Collider>())
             {
                 if (c == null || c.isTrigger || !c.enabled) continue;
+                if (Mathf.Abs(c.bounds.center.y - centre.y) > 60f) continue;      // a dungeon entrance owns its interior far above the world: only what is near the ground counts
                 if (!any) { box = c.bounds; any = true; } else box.Encapsulate(c.bounds);
             }
             if (any) { centre = box.center; top = box.max.y; }
