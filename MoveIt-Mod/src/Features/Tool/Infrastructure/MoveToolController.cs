@@ -44,6 +44,16 @@ namespace MoveIt.Features.Tool.Infrastructure
             return text;
         }
 
+        /// <summary>Test seam (D-033): a key action of the tool (Undo = Z, Reset = R, ToggleLevel = G, Cancel = right click, Nudge, Rotate), through the same code as the key. Expected outcome: a text with the phase afterwards, or why not.</summary>
+        internal static string TestAction(Player player, string action)
+        {
+            bool known = System.Enum.TryParse(action, true, out ToolAction parsed);
+            if (known) Do(player, parsed);
+            string text = known ? $"action {parsed} done, phase now {Session.Phase}, last result {MoveNetwork.LastResult}" : $"unknown action '{action}'";
+            ModLog.Verbose($"MoveToolController.TestAction: returns {text}");
+            return text;
+        }
+
         /// <summary>Test seam (D-033): what the tool state is now (phase, ghost, picked object, requested spot). Expected outcome: one line of text.</summary>
         internal static string TestState()
         {

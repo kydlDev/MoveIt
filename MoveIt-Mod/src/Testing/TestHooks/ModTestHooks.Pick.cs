@@ -161,6 +161,17 @@ namespace MoveIt.Testing.TestHooks
             return moved ? "moved" : "waiting (picked " + (go != null) + ", last result: " + MoveNetwork.LastResult + ")";
         }
 
+        /// "back" once the picked object stands within 1 m of where it was picked (after an undo or a reset), else "away d=<metres>" (an undo / reset is only done when this says back).
+        [TestHook("MoveIt.pickedBack")]
+        static string PickedBack()
+        {
+            GameObject go = PickedObject();
+            if (go == null) return "nothing picked, or it is not loaded";
+            float d = Vector3.Distance(go.transform.position, _pickedStart);
+            string text = d <= 1f ? "back" : "away d=" + d.ToString("0.0", C);
+            if (ModLog.IsDue("ModTestHooks.PickedBack", 2d)) ModLog.Every("ModTestHooks.PickedBack", 2d, $"ModTestHooks.PickedBack: returns {text} (at {go.transform.position:F1}, picked at {_pickedStart:F1})");
+            return text;
+        }
         /// The nearest loaded location proxy named `name` within `radius` of `from`: an exact name first, a name that only starts with it (Ruin1 -> Ruin1_2) when there is no exact one. `seen` lists every loaded location.
         static ZNetView FindLocation(string name, float radius, Vector3 from, out string seen)
         {

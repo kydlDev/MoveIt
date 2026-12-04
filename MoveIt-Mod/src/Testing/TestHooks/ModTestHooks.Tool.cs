@@ -120,6 +120,17 @@ namespace MoveIt.Testing.TestHooks
             return text;
         }
 
+        /// A key action of the held Move Tool through the real controller: Undo (Z), Reset (R), ToggleLevel (G), Cancel (right click). Returns the phase afterwards.
+        [TestHook("MoveIt.toolAction")]
+        static string ToolAction(string name)
+        {
+            Player p = Player.m_localPlayer;
+            if (p == null) return "no player";
+            string text = MoveToolController.TestAction(p, name);
+            ModLog.Verbose($"ModTestHooks.ToolAction({name}): returns {text}");
+            return text;
+        }
+
         /// The state of the Move Tool controller: phase, ghost, picked object, requested spot, aim.
         [TestHook("MoveIt.toolState")]
         static string ToolState()
