@@ -1,10 +1,14 @@
-"""MoveIt: preview renders of the move tool (after build_move_tool.py) into E:/Projects/Valheim/Photos/MoveIt (PROJECT_RULES 20).
+"""MoveIt: preview renders of the move tool (after build_move_tool.py) into <Valheim>/Photos/MoveIt (PROJECT_RULES 20).
 Three views (hero 3/4 front, right side, 3/4 rear from above), EEVEE, 1600x1000, neutral studio light. Never overwrites a picture.
-Run: exec(open(r'E:/Projects/Valheim/MoveIt/MoveIt-Blender/scripts/render_move_tool.py').read())"""
+Run: exec(open(r'<Valheim>/MoveIt/MoveIt-Blender/scripts/render_move_tool.py').read())"""
 import bpy, os, math, datetime
 from mathutils import Vector
 
-OUT = r'E:/Projects/Valheim/Photos/MoveIt'
+# every path comes from the open MoveIt.blend (MoveIt/MoveIt-Blender/MoveIt.blend), never from this PC's drive
+if not bpy.data.filepath:
+    raise RuntimeError("AGENT_FAIL: open MoveIt-Blender/MoveIt.blend first (the paths are found from it)")
+BLEND_DIR = os.path.dirname(bpy.data.filepath)
+OUT = os.path.normpath(os.path.join(BLEND_DIR, '..', '..', 'Photos', 'MoveIt'))
 TARGET = Vector((0, -0.12, 0.08))
 
 def studio():

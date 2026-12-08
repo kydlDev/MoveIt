@@ -1,7 +1,7 @@
 """MoveIt: builds the move tool (D-012 / D-013) in the open .blend, in the 'Model' collection.
 Original design: bronze-plated body, tin emitter head + top bar + rivets, fine-wood core and lever, leather-wrapped grip.
 Units: 1 BU = 1 m. Origin = middle of the grip (held item). The tool points along -Y (GunPowdered convention). Z up.
-Run (Blender MCP or Text editor): exec(open(r'E:/Projects/Valheim/MoveIt/MoveIt-Blender/scripts/build_move_tool.py').read())
+Run (Blender MCP or Text editor): exec(open(r'<Valheim>/MoveIt/MoveIt-Blender/scripts/build_move_tool.py').read())
 Idempotent: removes the objects it made before (everything in 'Model'). Ends with AGENT_OK / AGENT_FAIL on stdout."""
 import bpy, bmesh, math
 from mathutils import Vector, Euler

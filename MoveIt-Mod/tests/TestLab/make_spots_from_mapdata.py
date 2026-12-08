@@ -1,6 +1,6 @@
 """Builds spots_mapdata.py (the SPOTS table of gen_spot_tests.py) from the map generator data of the test world.
 
-Source: E:\\Projects\\Valheim\\NOT MODS TO CHANGE\\MapData_TestWorld\\data (locations.json + tiles; seed TestWorld).
+Source: <Valheim>\\NOT MODS TO CHANGE\\MapData_TestWorld\\data (locations.json + tiles; seed TestWorld).
 Every location prefab of the world gets one or more spots: dry ground (the tile height is above the water level 30 by a margin), the biome that the tile says,
 not in the ocean. Types the user had listed before get two spots, InfestedTree01 three.
 Run:  python make_spots_from_mapdata.py   (then python gen_spot_tests.py)
@@ -12,7 +12,9 @@ import re
 import struct
 import collections
 
-DATA = r"E:\Projects\Valheim\NOT MODS TO CHANGE\MapData_TestWorld\data"
+# <Valheim> = four folders up from here (MoveIt/MoveIt-Mod/tests/TestLab)
+VALHEIM = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", ".."))
+DATA = os.path.join(VALHEIM, "NOT MODS TO CHANGE", "MapData_TestWorld", "data")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "spots_mapdata.py")
 WATER = 30.0
 DRY_MARGIN = 1.5          # ground at least 1.5 m above the water level

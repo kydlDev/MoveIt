@@ -1,12 +1,16 @@
 """MoveIt: exports the Move Tool (the 'move_tool' empty and its children) to FBX for Unity.
-Run in Blender (MCP or Text editor): exec(open(r'E:/Projects/Valheim/MoveIt/MoveIt-Blender/scripts/export_fbx.py').read())
+Run in Blender (MCP or Text editor): exec(open(r'<Valheim>/MoveIt/MoveIt-Blender/scripts/export_fbx.py').read())
 Contract (exports/README.md): metres, apply transforms, forward -Z, up Y, apply_scale_options FBX_SCALE_UNITS, selected objects only, MESH + EMPTY,
 smoothing FACE, no embedded textures. Origin = middle of the grip; the tool points along -Y in Blender (+Z in Unity).
 Ends with AGENT_OK / AGENT_FAIL on stdout."""
 import bpy, os
 
-OUT = r'E:/Projects/Valheim/MoveIt/MoveIt-Blender/exports'
-UNITY = r'E:/Projects/Valheim/MoveIt/MoveIt-Unity/Assets/MoveIt_Tool'
+# every path comes from the open MoveIt.blend (MoveIt/MoveIt-Blender/MoveIt.blend), never from this PC's drive
+if not bpy.data.filepath:
+    raise RuntimeError("AGENT_FAIL: open MoveIt-Blender/MoveIt.blend first (the paths are found from it)")
+BLEND_DIR = os.path.dirname(bpy.data.filepath)
+OUT = os.path.join(BLEND_DIR, 'exports')
+UNITY = os.path.normpath(os.path.join(BLEND_DIR, '..', 'MoveIt-Unity', 'Assets', 'MoveIt_Tool'))
 NAME = 'MoveItTool.fbx'
 
 def run():
