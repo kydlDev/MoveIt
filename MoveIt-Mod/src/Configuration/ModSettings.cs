@@ -52,7 +52,7 @@ namespace MoveIt.Configuration
             bool b;
             if (dict.Contains(def) && bool.TryParse((dict[def] as string ?? "").Trim(), out b))
             {
-                { var returnedAt55 = b; if (RuleLog.IsOn()) ModLog.Verbose($"ModSettings.Old: returns {RuleLog.Shown(returnedAt55)} (line 55)"); return returnedAt55; }
+                { var oldResult = b; if (RuleLog.IsOn()) ModLog.Verbose($"ModSettings.Old: returns {RuleLog.Shown(oldResult)} (line 55)"); return oldResult; }
             }
         }
 
@@ -62,13 +62,13 @@ namespace MoveIt.Configuration
         private static ConfigEntry<UnityEngine.KeyCode> Key(ConfigFile c, string name, UnityEngine.KeyCode def, string what)
         {
             if (RuleLog.IsOn()) ModLog.Verbose($"ModSettings.Key(c={c}, name={name}, def={def}, what={what})");
-            { var returnedAt65 = c.Bind("Move Tool", name, def, what + " Only works while the Move Tool is in your hand."); if (RuleLog.IsOn()) ModLog.Verbose($"ModSettings.Key: returns {returnedAt65} (line 65)"); return returnedAt65; }
+            { var bind = c.Bind("Move Tool", name, def, what + " Only works while the Move Tool is in your hand."); if (RuleLog.IsOn()) ModLog.Verbose($"ModSettings.Key: returns {bind} (line 65)"); return bind; }
         }
 
         private static ConfigEntry<float> Range(ConfigFile c, string name, float def, float min, float max, string what)
         {
             if (RuleLog.IsOn()) ModLog.Verbose($"ModSettings.Range(c={c}, name={name}, def={def}, min={min}, max={max}, what={what})");
-            { var returnedAt71 = c.Bind("Move Tool", name, def, new ConfigDescription(what, new AcceptableValueRange<float>(min, max))); if (RuleLog.IsOn()) ModLog.Verbose($"ModSettings.Range: returns {returnedAt71} (line 71)"); return returnedAt71; }
+            { var bind = c.Bind("Move Tool", name, def, new ConfigDescription(what, new AcceptableValueRange<float>(min, max))); if (RuleLog.IsOn()) ModLog.Verbose($"ModSettings.Range: returns {bind} (line 71)"); return bind; }
         }
 
         private static void BindMoveTool(ConfigFile c)

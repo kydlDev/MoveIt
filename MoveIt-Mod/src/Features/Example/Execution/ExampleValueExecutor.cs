@@ -27,9 +27,9 @@ namespace MoveIt.Features.Example.Execution
         internal OperationResponse<float> Apply(float value)
         {
             if (RuleLog.IsOn()) RuleLog.Verbose($"ExampleValueExecutor.Apply(value={RuleLog.Shown(value)})");
-            if (!_owner.IsOwner) { var returnedAt30 = OperationResponse<float>.Rejected(NotOwner); if (RuleLog.IsOn()) RuleLog.Verbose($"ExampleValueExecutor.Apply: returns {RuleLog.Shown(returnedAt30)} (line 30)"); return returnedAt30; }
+            if (!_owner.IsOwner) { var rejected = OperationResponse<float>.Rejected(NotOwner); if (RuleLog.IsOn()) RuleLog.Verbose($"ExampleValueExecutor.Apply: returns {RuleLog.Shown(rejected)} (line 30)"); return rejected; }
             _apply(value);
-            { var returnedAt32 = OperationResponse<float>.Success(value, Applied); if (RuleLog.IsOn()) RuleLog.Verbose($"ExampleValueExecutor.Apply: returns {RuleLog.Shown(returnedAt32)} (line 32)"); return returnedAt32; }
+            { var applyResult = OperationResponse<float>.Success(value, Applied); if (RuleLog.IsOn()) RuleLog.Verbose($"ExampleValueExecutor.Apply: returns {RuleLog.Shown(applyResult)} (line 32)"); return applyResult; }
         }
     }
 }

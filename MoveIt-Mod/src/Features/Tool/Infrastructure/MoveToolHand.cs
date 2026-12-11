@@ -37,7 +37,7 @@ namespace MoveIt.Features.Tool.Infrastructure
 
         static int MuscleIndex(string muscleName, ref int cache)
         {
-            if (cache != -2) { var returnedAt40 = cache; if (RuleLog.IsOn()) ModLog.Every("MoveToolHand.MuscleIndex:40", 2d, $"MoveToolHand.MuscleIndex: returns {returnedAt40} (line 40)"); return returnedAt40; }
+            if (cache != -2) { var muscleIndex = cache; if (RuleLog.IsOn()) ModLog.Every("MoveToolHand.MuscleIndex:40", 2d, $"MoveToolHand.MuscleIndex: returns {muscleIndex} (line 40)"); return muscleIndex; }
             cache = -1;
             string[] names = HumanTrait.MuscleName;
             for (int i = 0; i < names.Length; i++)

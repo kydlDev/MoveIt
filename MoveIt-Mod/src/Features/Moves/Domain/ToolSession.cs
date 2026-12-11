@@ -51,34 +51,34 @@ namespace MoveIt.Features.Moves.Domain
             switch (action)
             {
                 case ToolAction.Pick:
-                    if (HasGhost) { var returnedAt54 = ToolEffect.None; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:54", 2d, $"ToolSession.Decide: returns {returnedAt54} (line 54)"); return returnedAt54; }                 // already moving something; place or cancel first
+                    if (HasGhost) { var decide = ToolEffect.None; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:54", 2d, $"ToolSession.Decide: returns {decide} (line 54)"); return decide; }                 // already moving something; place or cancel first
                     Phase = ToolPhase.Following; LevelGround = _levelDefault;
-                    { var returnedAt56 = ToolEffect.Selected; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:56", 2d, $"ToolSession.Decide: returns {returnedAt56} (line 56)"); return returnedAt56; }
+                    { var decideResult = ToolEffect.Selected; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:56", 2d, $"ToolSession.Decide: returns {decideResult} (line 56)"); return decideResult; }
                 case ToolAction.Place:
-                    if (!HasGhost) { var returnedAt58 = ToolEffect.None; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:58", 2d, $"ToolSession.Decide: returns {returnedAt58} (line 58)"); return returnedAt58; }
+                    if (!HasGhost) { var decideValue = ToolEffect.None; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:58", 2d, $"ToolSession.Decide: returns {decideValue} (line 58)"); return decideValue; }
                     Phase = ToolPhase.Placed;
-                    { var returnedAt60 = ToolEffect.SendMove; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:60", 2d, $"ToolSession.Decide: returns {returnedAt60} (line 60)"); return returnedAt60; }
+                    { var decide2 = ToolEffect.SendMove; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:60", 2d, $"ToolSession.Decide: returns {decide2} (line 60)"); return decide2; }
                 case ToolAction.Cancel:
-                    if (Phase == ToolPhase.Frozen) { Phase = ToolPhase.Following; { var returnedAt62 = ToolEffect.BackToAim; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:62", 2d, $"ToolSession.Decide: returns {returnedAt62} (line 62)"); return returnedAt62; } }
-                    if (Phase == ToolPhase.Idle) { var returnedAt63 = ToolEffect.None; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:63", 2d, $"ToolSession.Decide: returns {returnedAt63} (line 63)"); return returnedAt63; }
+                    if (Phase == ToolPhase.Frozen) { Phase = ToolPhase.Following; { var decide3 = ToolEffect.BackToAim; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:62", 2d, $"ToolSession.Decide: returns {decide3} (line 62)"); return decide3; } }
+                    if (Phase == ToolPhase.Idle) { var decide4 = ToolEffect.None; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:63", 2d, $"ToolSession.Decide: returns {decide4} (line 63)"); return decide4; }
                     Phase = ToolPhase.Idle;
-                    { var returnedAt65 = ToolEffect.Deselected; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:65", 2d, $"ToolSession.Decide: returns {returnedAt65} (line 65)"); return returnedAt65; }
+                    { var decide5 = ToolEffect.Deselected; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:65", 2d, $"ToolSession.Decide: returns {decide5} (line 65)"); return decide5; }
                 case ToolAction.Rotate:
-                    { var returnedAt67 = HasGhost ? ToolEffect.PoseChanged : ToolEffect.None; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:67", 2d, $"ToolSession.Decide: returns {returnedAt67} (line 67)"); return returnedAt67; }
+                    { var decide6 = HasGhost ? ToolEffect.PoseChanged : ToolEffect.None; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:67", 2d, $"ToolSession.Decide: returns {decide6} (line 67)"); return decide6; }
                 case ToolAction.Nudge:
-                    if (!HasGhost) { var returnedAt69 = ToolEffect.None; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:69", 2d, $"ToolSession.Decide: returns {returnedAt69} (line 69)"); return returnedAt69; }
+                    if (!HasGhost) { var decide7 = ToolEffect.None; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:69", 2d, $"ToolSession.Decide: returns {decide7} (line 69)"); return decide7; }
                     Phase = ToolPhase.Frozen;
-                    { var returnedAt71 = ToolEffect.PoseChanged; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:71", 2d, $"ToolSession.Decide: returns {returnedAt71} (line 71)"); return returnedAt71; }
+                    { var decide8 = ToolEffect.PoseChanged; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:71", 2d, $"ToolSession.Decide: returns {decide8} (line 71)"); return decide8; }
                 case ToolAction.Undo:
-                    { var returnedAt73 = Phase == ToolPhase.Placed ? ToolEffect.SendUndo : ToolEffect.None; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:73", 2d, $"ToolSession.Decide: returns {returnedAt73} (line 73)"); return returnedAt73; }
+                    { var decide9 = Phase == ToolPhase.Placed ? ToolEffect.SendUndo : ToolEffect.None; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:73", 2d, $"ToolSession.Decide: returns {decide9} (line 73)"); return decide9; }
                 case ToolAction.Reset:
-                    { var returnedAt75 = Phase == ToolPhase.Placed ? ToolEffect.SendReset : ToolEffect.None; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:75", 2d, $"ToolSession.Decide: returns {returnedAt75} (line 75)"); return returnedAt75; }
+                    { var decide10 = Phase == ToolPhase.Placed ? ToolEffect.SendReset : ToolEffect.None; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:75", 2d, $"ToolSession.Decide: returns {decide10} (line 75)"); return decide10; }
                 case ToolAction.ToggleLevel:
-                    if (Phase == ToolPhase.Idle) { var returnedAt77 = ToolEffect.None; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:77", 2d, $"ToolSession.Decide: returns {returnedAt77} (line 77)"); return returnedAt77; }
+                    if (Phase == ToolPhase.Idle) { var decide11 = ToolEffect.None; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:77", 2d, $"ToolSession.Decide: returns {decide11} (line 77)"); return decide11; }
                     LevelGround = !LevelGround;
-                    { var returnedAt79 = ToolEffect.LevelToggled; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:79", 2d, $"ToolSession.Decide: returns {returnedAt79} (line 79)"); return returnedAt79; }
+                    { var decide12 = ToolEffect.LevelToggled; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:79", 2d, $"ToolSession.Decide: returns {decide12} (line 79)"); return decide12; }
                 default:
-                    { var returnedAt81 = ToolEffect.None; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:81", 2d, $"ToolSession.Decide: returns {returnedAt81} (line 81)"); return returnedAt81; }
+                    { var decide13 = ToolEffect.None; if (RuleLog.IsOn()) RuleLog.Every("ToolSession.Decide:81", 2d, $"ToolSession.Decide: returns {decide13} (line 81)"); return decide13; }
             }
         }
     }

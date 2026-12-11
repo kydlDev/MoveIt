@@ -109,7 +109,7 @@ namespace MoveIt.Features.Tool.Infrastructure
         {
             if (RuleLog.IsOn()) ModLog.Every("ToolVisuals.MakeMaterial", 2d, $"ToolVisuals.MakeMaterial(color={color})");
             Shader shader = Shader.Find("Sprites/Default") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Standard");
-            { var returnedAt90 = new Material(shader) { color = color }; if (RuleLog.IsOn()) ModLog.Every("ToolVisuals.MakeMaterial:90", 2d, $"ToolVisuals.MakeMaterial: returns {returnedAt90} (line 90)"); return returnedAt90; }
+            { var makeMaterial = new Material(shader) { color = color }; if (RuleLog.IsOn()) ModLog.Every("ToolVisuals.MakeMaterial:90", 2d, $"ToolVisuals.MakeMaterial: returns {makeMaterial} (line 90)"); return makeMaterial; }
         }
 
         /// <summary>The box of a location in its own space: its radius on the ground, 6 m high (the exact footprint is measured by the server for the ground work).</summary>
@@ -126,11 +126,11 @@ namespace MoveIt.Features.Tool.Infrastructure
         {
             if (RuleLog.IsOn()) ModLog.Every("ToolVisuals.LocalBounds", 2d, $"ToolVisuals.LocalBounds(prefab={prefab})");
             Renderer[] rs = prefab.GetComponentsInChildren<Renderer>();
-            if (rs.Length == 0) { var returnedAt97 = new Bounds(Vector3.zero, Vector3.one); if (RuleLog.IsOn()) ModLog.Every("ToolVisuals.LocalBounds:97", 2d, $"ToolVisuals.LocalBounds: returns {returnedAt97} (line 97)"); return returnedAt97; }
+            if (rs.Length == 0) { var localBounds = new Bounds(Vector3.zero, Vector3.one); if (RuleLog.IsOn()) ModLog.Every("ToolVisuals.LocalBounds:97", 2d, $"ToolVisuals.LocalBounds: returns {localBounds} (line 97)"); return localBounds; }
             Bounds b = rs[0].bounds;
             for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
             Vector3 centre = prefab.transform.InverseTransformPoint(b.center);
-            { var returnedAt101 = new Bounds(centre, b.size); if (RuleLog.IsOn()) ModLog.Every("ToolVisuals.LocalBounds:101", 2d, $"ToolVisuals.LocalBounds: returns {returnedAt101} (line 101)"); return returnedAt101; }
+            { var localBoundsResult = new Bounds(centre, b.size); if (RuleLog.IsOn()) ModLog.Every("ToolVisuals.LocalBounds:101", 2d, $"ToolVisuals.LocalBounds: returns {localBoundsResult} (line 101)"); return localBoundsResult; }
         }
 
         /// <summary>The 12 box edges as dashes (a line-topology mesh), at the given pose.</summary>
@@ -164,7 +164,7 @@ namespace MoveIt.Features.Tool.Infrastructure
             MeshRenderer mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterial = MakeMaterial(new Color(1f, 0.1f, 0.1f, 1f));
             go.transform.SetPositionAndRotation(position, rotation);
-            { var returnedAt135 = go; if (RuleLog.IsOn()) ModLog.Every("ToolVisuals.MakeOutline:135", 2d, $"ToolVisuals.MakeOutline: returns {returnedAt135} (line 135)"); return returnedAt135; }
+            { var makeOutline = go; if (RuleLog.IsOn()) ModLog.Every("ToolVisuals.MakeOutline:135", 2d, $"ToolVisuals.MakeOutline: returns {makeOutline} (line 135)"); return makeOutline; }
         }
     }
 }

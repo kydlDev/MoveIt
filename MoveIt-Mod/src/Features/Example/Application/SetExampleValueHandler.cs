@@ -31,7 +31,7 @@ namespace MoveIt.Features.Example.Application
         {
             if (RuleLog.IsOn()) RuleLog.Verbose($"SetExampleValueHandler.Handle(command={RuleLog.Shown(command)})");
             var decision = _pipeline.Run(command);
-            { var returnedAt34 = decision.IsSuccess ? _executor.Apply(decision.Value) : decision; if (RuleLog.IsOn()) RuleLog.Verbose($"SetExampleValueHandler.Handle: returns {RuleLog.Shown(returnedAt34)} (line 34)"); return returnedAt34; }
+            { var handle = decision.IsSuccess ? _executor.Apply(decision.Value) : decision; if (RuleLog.IsOn()) RuleLog.Verbose($"SetExampleValueHandler.Handle: returns {RuleLog.Shown(handle)} (line 34)"); return handle; }
         }
     }
 }

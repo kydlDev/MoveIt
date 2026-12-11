@@ -16,10 +16,10 @@ namespace MoveIt.Features.Example.Domain
         internal static OperationResponse<float> Decide(float requested)
         {
             if (RuleLog.IsOn()) RuleLog.Verbose($"ExampleRules.Decide(requested={RuleLog.Shown(requested)})");
-            if (float.IsNaN(requested) || float.IsInfinity(requested)) { var returnedAt19 = OperationResponse<float>.Rejected(NotANumber); if (RuleLog.IsOn()) RuleLog.Verbose($"ExampleRules.Decide: returns {RuleLog.Shown(returnedAt19)} (line 19)"); return returnedAt19; }
+            if (float.IsNaN(requested) || float.IsInfinity(requested)) { var decide = OperationResponse<float>.Rejected(NotANumber); if (RuleLog.IsOn()) RuleLog.Verbose($"ExampleRules.Decide: returns {RuleLog.Shown(decide)} (line 19)"); return decide; }
             bool clamped = requested < Min || requested > Max;   // Sonar S1244: decided by the comparison, not by float equality
             float value = requested < Min ? Min : requested > Max ? Max : requested;
-            { var returnedAt22 = OperationResponse<float>.Success(value, clamped ? Clamped : InRange); if (RuleLog.IsOn()) RuleLog.Verbose($"ExampleRules.Decide: returns {RuleLog.Shown(returnedAt22)} (line 22)"); return returnedAt22; }
+            { var decideResult = OperationResponse<float>.Success(value, clamped ? Clamped : InRange); if (RuleLog.IsOn()) RuleLog.Verbose($"ExampleRules.Decide: returns {RuleLog.Shown(decideResult)} (line 22)"); return decideResult; }
         }
     }
 }

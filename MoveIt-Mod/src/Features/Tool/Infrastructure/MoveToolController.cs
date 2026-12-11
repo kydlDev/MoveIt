@@ -171,7 +171,7 @@ namespace MoveIt.Features.Tool.Infrastructure
         {
             if (RuleLog.IsOn()) ModLog.Every("MoveToolController.ToolLevel", 2d, $"MoveToolController.ToolLevel(player={player})");
             ItemDrop.ItemData item = MoveToolItem.HeldBy(player) ?? player.GetCurrentWeapon();
-            { var returnedAt137 = item != null ? Mathf.Max(1, item.m_quality) : 1; if (RuleLog.IsOn()) ModLog.Every("MoveToolController.ToolLevel:137", 2d, $"MoveToolController.ToolLevel: returns {returnedAt137} (line 137)"); return returnedAt137; }
+            { var toolLevel = item != null ? Mathf.Max(1, item.m_quality) : 1; if (RuleLog.IsOn()) ModLog.Every("MoveToolController.ToolLevel:137", 2d, $"MoveToolController.ToolLevel: returns {toolLevel} (line 137)"); return toolLevel; }
         }
 
         static void UpdateGhost(Player player)
@@ -244,7 +244,7 @@ namespace MoveIt.Features.Tool.Infrastructure
             if (cam == null) { if (RuleLog.IsOn()) ModLog.Every("MoveToolController.Cast:207", 2d, $"MoveToolController.Cast: returns false because there is no camera (GameCamera.instance missing={GameCamera.instance == null}) (line 207)"); return false; }
             Vector3 origin = ScriptedAimAt.HasValue && ScriptedAimFrom.HasValue ? ScriptedAimFrom.Value : cam.transform.position;
             Vector3 direction = ScriptedAimAt.HasValue ? (ScriptedAimAt.Value - origin).normalized : cam.transform.forward;
-            { var returnedAt208 = Physics.Raycast(origin, direction, out hit, ModSettings.MaxReach.Value + 5f, Mask); if (RuleLog.IsOn()) ModLog.Every("MoveToolController.Cast:208", 2d, $"MoveToolController.Cast: returns {returnedAt208} (line 208)"); return returnedAt208; }
+            { var raycast = Physics.Raycast(origin, direction, out hit, ModSettings.MaxReach.Value + 5f, Mask); if (RuleLog.IsOn()) ModLog.Every("MoveToolController.Cast:208", 2d, $"MoveToolController.Cast: returns {raycast} (line 208)"); return raycast; }
         }
 
         /// <summary>What the player aims at, as the object to move: a player's own piece; else the whole world location the spot belongs to (its proxy); else a piece, tree, rock or pickable.</summary>
@@ -254,11 +254,11 @@ namespace MoveIt.Features.Tool.Infrastructure
             Piece piece = aim.collider.GetComponentInParent<Piece>();
             ZNetView pieceView = piece != null ? piece.GetComponent<ZNetView>() : null;
             bool playersOwn = pieceView != null && pieceView.GetZDO() != null && pieceView.GetZDO().GetLong(ZDOVars.s_creator, 0L) != 0L;
-            if (playersOwn) { var returnedAt218 = piece.gameObject; if (RuleLog.IsOn()) ModLog.Every("MoveToolController.AimedMovable:218", 2d, $"MoveToolController.AimedMovable: returns {returnedAt218} (line 218)"); return returnedAt218; }
+            if (playersOwn) { var aimedMovable = piece.gameObject; if (RuleLog.IsOn()) ModLog.Every("MoveToolController.AimedMovable:218", 2d, $"MoveToolController.AimedMovable: returns {aimedMovable} (line 218)"); return aimedMovable; }
             Location loc = aim.collider.GetComponentInParent<Location>() ?? Location.GetLocation(aim.point, false);
             LocationProxy proxy = loc != null ? loc.GetComponentInParent<LocationProxy>() : aim.collider.GetComponentInParent<LocationProxy>();
-            if (proxy != null) { var returnedAt221 = proxy.gameObject; if (RuleLog.IsOn()) ModLog.Every("MoveToolController.AimedMovable:221", 2d, $"MoveToolController.AimedMovable: returns {returnedAt221} (line 221)"); return returnedAt221; }
-            if (piece != null) { var returnedAt222 = piece.gameObject; if (RuleLog.IsOn()) ModLog.Every("MoveToolController.AimedMovable:222", 2d, $"MoveToolController.AimedMovable: returns {returnedAt222} (line 222)"); return returnedAt222; }
+            if (proxy != null) { var aimedMovableResult = proxy.gameObject; if (RuleLog.IsOn()) ModLog.Every("MoveToolController.AimedMovable:221", 2d, $"MoveToolController.AimedMovable: returns {aimedMovableResult} (line 221)"); return aimedMovableResult; }
+            if (piece != null) { var aimedMovableValue = piece.gameObject; if (RuleLog.IsOn()) ModLog.Every("MoveToolController.AimedMovable:222", 2d, $"MoveToolController.AimedMovable: returns {aimedMovableValue} (line 222)"); return aimedMovableValue; }
             ZNetView view = aim.collider.GetComponentInParent<ZNetView>();
             GameObject found = view != null && view.GetZDO() != null && (view.GetComponent<TreeBase>() != null || view.GetComponent<TreeLog>() != null || view.GetComponent<Pickable>() != null
                 || view.GetComponent<Destructible>() != null || view.GetComponent<MineRock>() != null || view.GetComponent<MineRock5>() != null) ? view.gameObject : null;
@@ -271,7 +271,7 @@ namespace MoveIt.Features.Tool.Infrastructure
             if (RuleLog.IsOn()) ModLog.Every("MoveToolController.TryAimPoint", 2d, $"MoveToolController.TryAimPoint(phase={Session.Phase})");
             bool ok = Cast(out RaycastHit hit);
             point = ok ? hit.point : default;
-            { var returnedAt235 = ok; if (RuleLog.IsOn()) ModLog.Every("MoveToolController.TryAimPoint:235", 2d, $"MoveToolController.TryAimPoint: returns {returnedAt235} (line 235)"); return returnedAt235; }
+            { var tryAimPoint = ok; if (RuleLog.IsOn()) ModLog.Every("MoveToolController.TryAimPoint:235", 2d, $"MoveToolController.TryAimPoint: returns {tryAimPoint} (line 235)"); return tryAimPoint; }
         }
 
         static void Say(Player player, string text)

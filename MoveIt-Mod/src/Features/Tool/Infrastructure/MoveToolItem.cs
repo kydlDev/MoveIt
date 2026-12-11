@@ -49,7 +49,7 @@ namespace MoveIt.Features.Tool.Infrastructure
                 foreach (ItemDrop.ItemData equipped in inventory.GetEquippedItems())
                     if (IsTool(equipped)) { var returnedEquipped = equipped; if (RuleLog.IsOn()) ModLog.Every("MoveToolItem.HeldBy:equipped", 2d, $"MoveToolItem.HeldBy: returns equipped {returnedEquipped}"); return returnedEquipped; }
             ItemDrop.ItemData weapon = player.GetCurrentWeapon();
-            { var returnedAt50 = IsTool(weapon) ? weapon : null; if (RuleLog.IsOn()) ModLog.Every("MoveToolItem.HeldBy:50", 2d, $"MoveToolItem.HeldBy: returns {returnedAt50} (line 50)"); return returnedAt50; }
+            { var heldBy = IsTool(weapon) ? weapon : null; if (RuleLog.IsOn()) ModLog.Every("MoveToolItem.HeldBy:50", 2d, $"MoveToolItem.HeldBy: returns {heldBy} (line 50)"); return heldBy; }
         }
 
         private static void Add()
@@ -144,7 +144,7 @@ namespace MoveIt.Features.Tool.Infrastructure
             var resources = new KyResource[Cost.Length];
             for (int i = 0; i < resources.Length; i++)
                 resources[i] = new KyResource(Cost[i].Key, Cost[i].Value) { AmountPerLevel = UpgradeAmountPerLevel, Recover = true };
-            { var returnedAt89 = new KyRecipe { CraftingStation = "forge", MinStationLevel = 1, Amount = 1, Resources = resources }; if (RuleLog.IsOn()) ModLog.Every("MoveToolItem.Recipe:89", 2d, $"MoveToolItem.Recipe: returns {returnedAt89} (line 89)"); return returnedAt89; }
+            { var recipe = new KyRecipe { CraftingStation = "forge", MinStationLevel = 1, Amount = 1, Resources = resources }; if (RuleLog.IsOn()) ModLog.Every("MoveToolItem.Recipe:89", 2d, $"MoveToolItem.Recipe: returns {recipe} (line 89)"); return recipe; }
         }
 
         private static PieceTable EmptyTable()
@@ -155,7 +155,7 @@ namespace MoveIt.Features.Tool.Infrastructure
             Object.DontDestroyOnLoad(holder);
             PieceTable table = holder.AddComponent<PieceTable>();
             table.m_pieces = new List<GameObject>();
-            { var returnedAt100 = table; if (RuleLog.IsOn()) ModLog.Every("MoveToolItem.EmptyTable:100", 2d, $"MoveToolItem.EmptyTable: returns {returnedAt100} (line 100)"); return returnedAt100; }
+            { var emptyTable = table; if (RuleLog.IsOn()) ModLog.Every("MoveToolItem.EmptyTable:100", 2d, $"MoveToolItem.EmptyTable: returns {emptyTable} (line 100)"); return emptyTable; }
         }
     }
 }
